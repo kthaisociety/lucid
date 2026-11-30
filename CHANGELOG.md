@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.2.0](https://github.com/kthaisociety/lucid/compare/v1.1.0...v1.2.0) (2026-11-30)
+
+
+### Features
+
+* a Calendar tab with events, next steps and invoices due ([#37](https://github.com/kthaisociety/lucid/issues/37)) ([22c10cd](https://github.com/kthaisociety/lucid/commit/22c10cd132b182a2f2aef34f6c6dbdf243e8ee51))
+* a Growth board, with weekly email reminders and cards from deals ([#39](https://github.com/kthaisociety/lucid/issues/39)) ([49df904](https://github.com/kthaisociety/lucid/commit/49df904bb4641de735dadb7374d04a27b25cbbd3))
+* growth posts on the calendar, with conflicts, Both teams and suggested dates ([#40](https://github.com/kthaisociety/lucid/issues/40)) ([56784cd](https://github.com/kthaisociety/lucid/commit/56784cd378346f558d15d43d5fb7585550980699))
+
 ## [1.1.0](https://github.com/kthaisociety/lucid/compare/v1.0.0...v1.1.0) (2026-11-19)
 
 
