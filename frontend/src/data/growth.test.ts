@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { growthReportFor, postsByDay, suggestedPostDates, type GrowthTask } from './growth'
+import { growthReportFor, tasksByDay, suggestedPostDates, type GrowthTask } from './growth'
 
 const now = new Date('2026-11-25T12:00:00Z').getTime()
 const task = (fields: Partial<GrowthTask>): GrowthTask => ({
@@ -48,7 +48,7 @@ test('the growth report counts open, overdue, stale and posted tasks', () => {
 test('posts go on their post date; canceled ones and undated tasks stay off the calendar', () => {
   const a = task({ id: 'a', postDate: '2026-12-01' })
   const b = task({ id: 'b', postDate: '2026-12-01', status: 'posted' })
-  const days = postsByDay([a, b, task({ id: 'c', postDate: '2026-12-01', status: 'canceled' }), task({ id: 'd' })])
+  const days = tasksByDay([a, b, task({ id: 'c', postDate: '2026-12-01', status: 'canceled' }), task({ id: 'd' })])
   expect([...days.keys()]).toEqual(['2026-12-01'])
   expect(days.get('2026-12-01')).toEqual([a, b])
 })

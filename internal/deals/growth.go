@@ -18,7 +18,7 @@ var ErrGrowthTaskNotFound = errors.New("growth task not found")
 
 var (
 	GrowthStatuses = []string{"backlog", "draft", "quality_check", "scheduled", "posted", "canceled"}
-	growthTypes    = []string{"event_post", "partnership_post", "job_post", "content", "project"}
+	growthTypes    = []string{"event_post", "partnership_post", "job_post", "content", "project", "other_project"}
 	channels       = []string{"LinkedIn", "Instagram", "Facebook", "TikTok", "Newsletter", "Website"}
 )
 

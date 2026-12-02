@@ -973,11 +973,23 @@ test('the growth calendar shows posts, flags two on one day, and opens a card; B
     postDate: today(),
     statusChangedAt: new Date().toISOString(),
   })
-  api.growthTasks = [post('t-1', 'Hackathon teaser'), post('t-2', 'Job post for Granit')]
+  api.growthTasks = [
+    post('t-1', 'Hackathon teaser'),
+    post('t-2', 'Job post for Granit'),
+    { ...post('t-3', 'Post report automation'), taskType: 'other_project' as const },
+  ]
+  // Confirmed events show for Growth to plan around; events still being discussed don't (docs/adr/0016).
+  Object.assign(api.deals.find((d) => d.id === 'lumen')!, { status: 'signed', startDate: today(), endDate: null })
+  Object.assign(api.deals.find((d) => d.id === 'granit')!, { status: 'discussing', startDate: today(), endDate: null })
   renderAt('/calendar')
 
   const day = await screen.findByRole('region', { name: formatDate(today()) })
-  expect(within(day).getByRole('note')).toHaveTextContent('2 posts')
+  expect(within(day).getByRole('note')).toHaveTextContent('2 posts') // a deadline isn't a post
+  expect(within(day).getByRole('button', { name: /Post report automation/ })).toHaveAttribute('title', 'Post report automation: estimated deadline')
+  const lumen = api.deals.find((d) => d.id === 'lumen')!.company
+  const granit = api.deals.find((d) => d.id === 'granit')!.company
+  expect(within(day).getByRole('button', { name: lumen })).toBeInTheDocument()
+  expect(within(day).queryByRole('button', { name: granit })).not.toBeInTheDocument()
   expect(within(day).queryByRole('button', { name: 'Vinga Voice' })).not.toBeInTheDocument() // a deal's next step
 
   fireEvent.click(screen.getByRole('button', { name: 'Both teams' }))

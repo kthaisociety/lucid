@@ -149,3 +149,20 @@ test('a card made from an event suggests post dates around it', () => {
     new Date(Date.parse(`${start}T00:00:00Z`) - 21 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
   )
 })
+
+test('an other project has an estimated deadline instead of a post date, and no channels', async () => {
+  const posted = stubFetch()
+  render(<Board initial={[]} creating />)
+
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Post report automation' } })
+  fireEvent.click(screen.getByLabelText('Instagram'))
+  fireEvent.change(screen.getByLabelText('Type'), { target: { value: 'other_project' } })
+  expect(screen.queryByLabelText('Post date')).toBeNull()
+  expect(screen.queryByRole('group', { name: 'Channels' })).toBeNull()
+  fireEvent.change(screen.getByLabelText('Estimated deadline'), { target: { value: '2026-12-11' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
+
+  const card = await within(screen.getByRole('region', { name: 'Backlog' })).findByRole('button', { name: /Post report automation/ })
+  expect(card).toHaveTextContent('Other project · deadline')
+  expect(posted[0]).toMatchObject({ taskType: 'other_project', postDate: '2026-12-11', channels: [] })
+})

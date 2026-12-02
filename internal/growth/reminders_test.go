@@ -30,6 +30,7 @@ func TestRemindersGoToGrowthMembersOnceAWeekFromMondayAt10(t *testing.T) {
 	for _, body := range []string{
 		`{"semester":"HT 2026","title":"Hackathon post","taskType":"event_post","postDate":"2026-11-27","assigneeId":"` + kim.ID + `"}`,
 		`{"semester":"HT 2026","title":"Old recap","taskType":"content","status":"posted","assigneeId":"` + kim.ID + `"}`,
+		`{"semester":"HT 2026","title":"Post report automation","taskType":"other_project","postDate":"2026-12-11","assigneeId":"` + kim.ID + `"}`,
 	} {
 		cols, err := deals.ParseGrowthTask([]byte(body))
 		require.NoError(t, err)
@@ -63,6 +64,7 @@ func TestRemindersGoToGrowthMembersOnceAWeekFromMondayAt10(t *testing.T) {
 	assert.Equal(t, "kim@example.com", out[0].to)
 	assert.Contains(t, out[0].body, "Hackathon post: Backlog, post date 2026-11-27, OVERDUE, no movement for 9 days")
 	assert.NotContains(t, out[0].body, "Old recap")
+	assert.Contains(t, out[0].body, "Post report automation: Backlog, deadline 2026-12-11\n")
 	assert.Contains(t, out[0].body, "https://lucid.example.com/growth")
 	assert.Equal(t, "noa@example.com", out[1].to)
 	assert.Contains(t, out[1].body, "no open cards")

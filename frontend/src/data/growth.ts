@@ -13,15 +13,21 @@ export const GROWTH_STATUSES: { id: GrowthStatus; label: string; color: string }
   { id: 'canceled', label: 'Canceled', color: 'bg-rose-400' },
 ]
 
-export type GrowthTaskType = 'event_post' | 'partnership_post' | 'job_post' | 'content' | 'project'
+export type GrowthTaskType = 'event_post' | 'partnership_post' | 'job_post' | 'content' | 'project' | 'other_project'
 
 export const GROWTH_TASK_TYPES: { id: GrowthTaskType; label: string }[] = [
   { id: 'event_post', label: 'Event post' },
   { id: 'partnership_post', label: 'Partnership post' },
   { id: 'job_post', label: 'Job post' },
   { id: 'content', label: 'Content' },
-  { id: 'project', label: 'Project' },
+  { id: 'project', label: 'Project announcement' },
+  { id: 'other_project', label: 'Other project' },
 ]
+
+// Other projects aren't posts (an internal workshop or event, an automation): their date is an estimated
+// deadline, and they have no channels (docs/adr/0016).
+export const isPost = (t: { taskType: GrowthTaskType }) => t.taskType !== 'other_project'
+export const dateLabel = (type: GrowthTaskType) => (type === 'other_project' ? 'Estimated deadline' : 'Post date')
 
 export const CHANNELS = ['LinkedIn', 'Instagram', 'Facebook', 'TikTok', 'Newsletter', 'Website'] as const
 export type Channel = (typeof CHANNELS)[number]
@@ -90,8 +96,9 @@ export function growthReportFor(tasks: GrowthTask[], today: string, now = Date.n
   }
 }
 
-// Posts on the calendar by their post date, canceled ones left out (docs/adr/0014).
-export function postsByDay(tasks: GrowthTask[]): Map<string, GrowthTask[]> {
+// Tasks on the calendar by their date, canceled ones left out (docs/adr/0014): posts, and other projects'
+// deadlines.
+export function tasksByDay(tasks: GrowthTask[]): Map<string, GrowthTask[]> {
   const days = new Map<string, GrowthTask[]>()
   for (const t of tasks) {
     if (t.postDate && t.status !== 'canceled') days.set(t.postDate, [...(days.get(t.postDate) ?? []), t])

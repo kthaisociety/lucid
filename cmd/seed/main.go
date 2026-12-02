@@ -87,7 +87,7 @@ func seed(tx *gorm.DB) error {
 		{Title: "Welcome our new partner", Semester: "HT 2026", TaskType: "partnership_post", AssigneeID: &members["Elsa Nyberg"].ID, PostDate: day(12), Channels: []string{"LinkedIn", "Newsletter"}, Status: "backlog"},
 		{Title: "Workshop recap series", Semester: "HT 2026", TaskType: "content", AssigneeID: &members["Leo Sandberg"].ID, Channels: []string{"Instagram"}, Status: "scheduled", PostDate: day(1)},
 		{Title: "Lunch lecture recap", Semester: "HT 2026", TaskType: "content", PostDate: day(-9), Channels: []string{"LinkedIn"}, Status: "posted"},
-		{Title: "Automate the weekly post report", Semester: "HT 2026", TaskType: "project", Channels: []string{}, Status: "backlog"},
+		{Title: "Automate the weekly post report", Semester: "HT 2026", TaskType: "other_project", Channels: []string{}, Status: "backlog"},
 	} {
 		if err := tx.Create(&t).Error; err != nil {
 			return err

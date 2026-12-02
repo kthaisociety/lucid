@@ -5,7 +5,9 @@ import {
   CHANNELS,
   GROWTH_STATUSES,
   GROWTH_TASK_TYPES,
+  dateLabel,
   hasNoMovement,
+  isPost,
   isOverdue,
   suggestedPostDates,
   typeLabel,
@@ -263,7 +265,7 @@ function Column({
               {typeLabel(task.taskType)}
               {task.postDate && (
                 <span className={isOverdue(task, today) ? 'font-semibold text-red-600' : ''}>
-                  {' · '}
+                  {isPost(task) ? ' · ' : ' · deadline '}
                   {formatDate(task.postDate)}
                   {isOverdue(task, today) && ' (overdue)'}
                 </span>
@@ -299,7 +301,7 @@ function TaskTable({ tasks, today, onOpen }: { tasks: GrowthTask[]; today: strin
       <table className={table}>
         <thead className="bg-gray-50 text-[11px] text-gray-500">
           <tr>
-            {['Title', 'Type', 'Status', 'Assignee', 'Post date', 'Channels'].map((h) => (
+            {['Title', 'Type', 'Status', 'Assignee', 'Date', 'Channels'].map((h) => (
               <th key={h} className={headCell}>
                 {h}
               </th>
@@ -374,7 +376,16 @@ function TaskDialog({
       title={task ? 'Edit task' : 'New task'}
       submitLabel={task ? 'Save' : 'Add task'}
       onSubmit={() =>
-        onSave({ title: title.trim(), taskType, semester, assigneeId: assigneeId || null, postDate: postDate || null, channels, status, notes })
+        onSave({
+          title: title.trim(),
+          taskType,
+          semester,
+          assigneeId: assigneeId || null,
+          postDate: postDate || null,
+          channels: isPost({ taskType }) ? channels : [],
+          status,
+          notes,
+        })
       }
       onDelete={onDelete}
       deleteWhat="task"
@@ -433,11 +444,11 @@ function TaskDialog({
           </select>
         </label>
         <label className="block">
-          Post date
+          {dateLabel(taskType)}
           <input type="date" value={postDate} onChange={(e) => setPostDate(e.target.value)} className={inputClass} />
         </label>
       </div>
-      {event?.startDate && suggestedPostDates(event.startDate, event.endDate, today()).length > 0 && (
+      {isPost({ taskType }) && event?.startDate && suggestedPostDates(event.startDate, event.endDate, today()).length > 0 && (
         <div>
           <p>Suggested post dates, from the event on {formatDate(event.startDate)}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
@@ -457,21 +468,23 @@ function TaskDialog({
           </div>
         </div>
       )}
-      <fieldset>
-        <legend>Channels</legend>
-        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-          {CHANNELS.map((c) => (
-            <label key={c} className="flex items-center gap-1 font-normal">
-              <input
-                type="checkbox"
-                checked={channels.includes(c)}
-                onChange={(e) => setChannels(e.target.checked ? [...channels, c] : channels.filter((x) => x !== c))}
-              />
-              {c}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {isPost({ taskType }) && (
+        <fieldset>
+          <legend>Channels</legend>
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            {CHANNELS.map((c) => (
+              <label key={c} className="flex items-center gap-1 font-normal">
+                <input
+                  type="checkbox"
+                  checked={channels.includes(c)}
+                  onChange={(e) => setChannels(e.target.checked ? [...channels, c] : channels.filter((x) => x !== c))}
+                />
+                {c}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="block">
         Notes and links
         <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={inputClass} />
