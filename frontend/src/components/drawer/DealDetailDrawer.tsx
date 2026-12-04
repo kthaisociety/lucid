@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { ExternalLink, Mail, MessageSquare, StickyNote, Star, Users, X } from 'lucide-react'
+import { Check, ExternalLink, Mail, MessageSquare, StickyNote, Star, Users, X } from 'lucide-react'
 import {
   AUDIENCES,
   DEAL_TYPES,
@@ -89,6 +89,7 @@ export default function DealDetailDrawer({
   const [note, setNote] = useState('')
   const [savingNote, setSavingNote] = useState(false)
   const [noteError, setNoteError] = useState<string | null>(null)
+  const [doneError, setDoneError] = useState<string | null>(null)
   const [nextStep, setNextStep] = useDraft(deal.nextStep)
   const [fee, setFee] = useDraft(deal.feeSEK === null ? '' : String(deal.feeSEK))
   const [location, setLocation] = useDraft(deal.location)
@@ -110,6 +111,23 @@ export default function DealDetailDrawer({
       setNote((current) => (current === submitted ? '' : current))
     } catch (err) {
       setNoteError(`Couldn't save the note: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setSavingNote(false)
+    }
+  }
+
+  // Done, for a step taken where Lucid can't see it (a call, a chat): it goes in the timeline as a note and
+  // clears, and its nudge with it. The note saves first, so if that fails the step is still there.
+  const completeNextStep = async () => {
+    if (savingNote) return
+    const step = nextStep.trim()
+    setSavingNote(true)
+    setDoneError(null)
+    try {
+      await onAddNote(step ? `Done: ${step}` : 'Next step done')
+      onChange({ nextStep: '', nextStepDue: null })
+    } catch (err) {
+      setDoneError(`Couldn't mark it done: ${err instanceof Error ? err.message : String(err)}`)
     } finally {
       setSavingNote(false)
     }
@@ -223,15 +241,33 @@ export default function DealDetailDrawer({
               placeholder="What happens next?"
               className={`${field} mt-2`}
             />
-            <label className="mt-2 flex items-center gap-2 text-xs text-gray-500">
-              Due
-              <input
-                type="date"
-                value={deal.nextStepDue ?? ''}
-                onChange={(e) => onChange({ nextStepDue: e.target.value || null })}
-                className={`${field} w-auto`}
-              />
-            </label>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <label className="flex items-center gap-2 text-xs text-gray-500">
+                Due
+                <input
+                  type="date"
+                  value={deal.nextStepDue ?? ''}
+                  onChange={(e) => onChange({ nextStepDue: e.target.value || null })}
+                  className={`${field} w-auto`}
+                />
+              </label>
+              {(nextStep.trim() || deal.nextStepDue) && (
+                <button
+                  type="button"
+                  onClick={() => void completeNextStep()}
+                  disabled={savingNote}
+                  title="Done: it goes in the timeline as a note"
+                  className="flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-surface px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                >
+                  <Check size={14} aria-hidden /> Done
+                </button>
+              )}
+            </div>
+            {doneError && (
+              <p role="alert" className="mt-1 text-xs text-red-600">
+                {doneError}
+              </p>
+            )}
           </section>
 
           <dl className="mx-5 mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6 gap-y-1.5 text-xs">
