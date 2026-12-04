@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/kthaisociety/lucid/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+
+### Features
+
+* a hidden Vice theme, unlocked by clicking the logo six times ([#45](https://github.com/kthaisociety/lucid/issues/45)) ([9d8cc7a](https://github.com/kthaisociety/lucid/commit/9d8cc7a74358da4ab833d4e8a1167b9591bf1361))
+* a private calendar feed, to put Lucid's calendar on your phone ([#43](https://github.com/kthaisociety/lucid/issues/43)) ([fd1c0c6](https://github.com/kthaisociety/lucid/commit/fd1c0c62f6a05ca3fa9c178c2bc7cd9953c67f39))
+* Done on a deal's next step, for steps taken outside Lucid ([#47](https://github.com/kthaisociety/lucid/issues/47)) ([7923699](https://github.com/kthaisociety/lucid/commit/792369986dcfd51bacfd3a756bae3d05817664cf))
+* other projects on the growth board, and confirmed events on its calendar ([#42](https://github.com/kthaisociety/lucid/issues/42)) ([777d1a0](https://github.com/kthaisociety/lucid/commit/777d1a051ee80761d33a6ccda8c35cf54248ca63))
+
+
+### Bug Fixes
+
+* the calendar feed dialog closes after Make my link ([#46](https://github.com/kthaisociety/lucid/issues/46)) ([ae8b289](https://github.com/kthaisociety/lucid/commit/ae8b289afa73f29d693500f15e5945fb0db6d2c2))
+
 ## [1.2.0](https://github.com/kthaisociety/lucid/compare/v1.1.0...v1.2.0) (2026-11-30)
 
 
