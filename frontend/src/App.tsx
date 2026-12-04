@@ -39,6 +39,8 @@ import GmailBar from './components/layout/GmailBar'
 import Header from './components/layout/Header'
 import Sidebar, { MobileNav } from './components/layout/Sidebar'
 import { useTheme } from './theme'
+import { missionPassed, wasted } from './vice'
+import ViceMoments from './components/ViceMoments'
 import CompaniesPage, { type CompanyActions } from './components/pages/CompaniesPage'
 import ContactsPage, { type ContactActions } from './components/pages/ContactsPage'
 import MyPage from './components/pages/MyPage'
@@ -59,10 +61,12 @@ import {
   type Contact,
   type Deal,
   type Person,
+  type Status,
   type Team,
   canSeeReports,
+  today,
 } from './data/deals'
-import { messageOf } from './format'
+import { formatSEK, messageOf } from './format'
 import type { GrowthTask } from './data/growth'
 import { LocalEdits } from './dealSync'
 import { useMinuteTick } from './hooks'
@@ -329,6 +333,11 @@ export default function App() {
           replaceDeal(id, (deal) => edits.current.merge(saved, deal, takenAt))
           // Reaching Agreement may have put a card on the growth board (docs/adr/0013).
           if (saved.growthTask) void loadNewGrowthCard(saved.growthTask.id)
+          const done = (s: Status) => s === 'signed' || s === 'finished'
+          if (done(saved.status) && !done(before.status)) {
+            missionPassed(saved.feeSEK ? `${saved.company} · +${formatSEK(saved.feeSEK)}` : `${saved.company} signed`)
+          }
+          if (saved.status === 'canceled' && before.status !== 'canceled') wasted(`${saved.company} canceled`)
         }
       } catch (err) {
         edits.current.doneSaving(id, keys)
@@ -493,6 +502,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col bg-gray-50 font-sans text-gray-900">
+      <ViceMoments />
       <Header
         semesters={semesters}
         semester={semester}
@@ -507,6 +517,8 @@ export default function App() {
         onNewLead={() => setAddingLead(true)}
         workspace={workspace}
         onWorkspace={switchWorkspace}
+        onTheme={setTheme}
+        wanted={inSemester.filter((d) => isOpen(d) && d.nextStepDue !== null && d.nextStepDue < today()).length}
         onNewTask={() => {
           setAddingTask(true)
           if (pathname !== '/growth') navigate('/growth')

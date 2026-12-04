@@ -39,7 +39,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function Sidebar({ user, workspace, userError, theme, onTheme, onSignOut, onDisconnectGmail }: Props) {
   return (
-    <aside className="hidden w-56 shrink-0 flex-col border-r border-gray-200 bg-surface p-3 md:flex">
+    <aside className="vice-sky hidden w-56 shrink-0 flex-col border-r border-gray-200 bg-surface p-3 md:flex">
       <nav aria-label="Main" className="flex flex-col gap-0.5">
         {pagesFor(user, workspace).map(({ label, icon: Icon, path }) => (
           <NavLink key={path} to={path} end className={linkClass}>
