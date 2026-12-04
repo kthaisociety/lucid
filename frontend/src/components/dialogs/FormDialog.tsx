@@ -6,7 +6,8 @@ import { useModal } from '../../hooks'
 type Props = {
   title: string
   submitLabel: string
-  // Resolves once saved, and the dialog's owner closes it; if it rejects, the form stays open with the reason.
+  // Resolves once saved, and the dialog's owner closes it or keeps it open (e.g. to show what was made); if it
+  // rejects, the form stays open with the reason.
   onSubmit: () => Promise<void>
   onClose: () => void
   // Shown left of the submit button, e.g. why something can't be deleted.
@@ -32,7 +33,8 @@ export default function FormDialog({ title, submitLabel, onSubmit, onClose, extr
   const dialog = useRef<HTMLFormElement>(null)
   useModal(dialog, close)
 
-  // Runs a save or delete; on success the dialog's owner closes it, on failure it stays with the reason.
+  // Runs a save or delete; on failure the form stays with the reason. Either way it's no longer busy after, so
+  // a form its owner keeps open can still close.
   const run = async (action: () => Promise<void>) => {
     if (saving) return
     setSaving(true)
@@ -41,6 +43,7 @@ export default function FormDialog({ title, submitLabel, onSubmit, onClose, extr
       await action()
     } catch (err) {
       setError(messageOf(err))
+    } finally {
       setSaving(false)
     }
   }

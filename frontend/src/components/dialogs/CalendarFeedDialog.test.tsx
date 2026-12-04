@@ -17,7 +17,8 @@ test('you make your link, copy it, and can replace it', async () => {
   vi.stubGlobal('fetch', fetch)
   const writeText = vi.fn(async () => {})
   vi.stubGlobal('navigator', { clipboard: { writeText } })
-  render(<CalendarFeedDialog onClose={() => {}} />)
+  const onClose = vi.fn()
+  render(<CalendarFeedDialog onClose={onClose} />)
 
   fireEvent.click(await screen.findByRole('button', { name: 'Make my link' }))
   const link = await screen.findByLabelText('Your link')
@@ -31,4 +32,9 @@ test('you make your link, copy it, and can replace it', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'New link' }))
   await vi.waitFor(() => expect(screen.getByLabelText('Your link')).toHaveValue(`${window.location.origin}/api/calendar/second-token.ics`))
   expect(fetch.mock.calls.map(([path, init]) => `${init?.method ?? 'GET'} ${path}`)).toEqual(['GET /api/me/calendar', 'POST /api/me/calendar', 'POST /api/me/calendar'])
+
+  // Making the link keeps the dialog open; it still closes, and Done is no longer stuck on Saving….
+  expect(screen.getByRole('button', { name: 'Done' })).toBeEnabled()
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  expect(onClose).toHaveBeenCalled()
 })
