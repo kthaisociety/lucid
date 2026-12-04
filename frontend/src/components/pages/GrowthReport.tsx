@@ -13,7 +13,7 @@ export default function GrowthReport({ tasks, semester }: { tasks: GrowthTask[];
       <PageTitle title={`Growth report · ${semester}`} subtitle="How the semester's posts are going. Pick another semester at the top." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile label="Open tasks" value={String(report.open)} />
-        <Tile label="Overdue" value={String(report.overdue)} hint="Past their post date" />
+        <Tile label="Overdue" value={String(report.overdue)} hint="Past their post date or deadline" />
         <Tile label="No movement" value={String(report.noMovement)} hint="Same status for 7 days or more" />
         <Tile label="Posted" value={String(report.posted)} />
       </div>

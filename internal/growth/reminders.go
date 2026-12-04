@@ -148,7 +148,11 @@ func (r *Reminders) reminderBody(m deals.Member, tasks []deals.GrowthTask, now t
 func flags(t deals.GrowthTask, now time.Time) string {
 	var s string
 	if t.PostDate != nil {
-		s += fmt.Sprintf(", post date %s", *t.PostDate)
+		when := "post date"
+		if t.TaskType == "other_project" { // not a post: its date is an estimated deadline (docs/adr/0016)
+			when = "deadline"
+		}
+		s += fmt.Sprintf(", %s %s", when, *t.PostDate)
 		if *t.PostDate < deals.Date(now.Format(time.DateOnly)) {
 			s += ", OVERDUE"
 		}

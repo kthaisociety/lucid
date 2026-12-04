@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import { today, type Deal, type Team } from '../../data/deals'
-import { postsByDay, type GrowthTask } from '../../data/growth'
+import { isPost, tasksByDay, type GrowthTask } from '../../data/growth'
 import { addDays, entriesByDay, type CalendarKind } from '../../data/views'
 import { chip } from '../chip'
 import { formatDate } from '../../format'
@@ -10,8 +10,8 @@ import { PageTitle } from './common'
 type Props = {
   deals: Deal[] // every semester's
   tasks: GrowthTask[] // the growth board's, every semester's
-  // The workspace's own entries show: the deal log's, or the growth team's posts; "Both teams" shows both
-  // (docs/adr/0014).
+  // The workspace's own entries show: the deal log's, or the growth team's posts, with confirmed events to plan
+  // around; "Both teams" shows both (docs/adr/0014, 0016).
   workspace: Team
   meId?: string
   onSelect: (id: string) => void
@@ -19,6 +19,9 @@ type Props = {
 }
 
 const postStyle = 'border-violet-200 bg-violet-50 text-violet-700'
+const deadlineStyle = 'border-slate-200 bg-slate-50 text-slate-700'
+// Events Growth plans its posts around: agreed or past, not still being discussed (docs/adr/0016).
+const confirmed = (d: Deal) => d.status === 'agreement' || d.status === 'signed' || d.status === 'finished'
 
 const kinds: { kind: CalendarKind; label: string; style: string }[] = [
   { kind: 'event', label: 'Event', style: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
@@ -36,10 +39,15 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
   const [both, setBoth] = useState(false)
   const showDeals = workspace === 'business' || both
   const showPosts = workspace === 'growth' || both
+  const shownKinds = showDeals ? kinds : kinds.filter((k) => k.kind === 'event')
 
-  const shown = !showDeals ? [] : onMe ? deals.filter((d) => d.owner?.id === meId || d.support.some((p) => p.id === meId)) : deals
+  const shown = !showDeals
+    ? deals.filter(confirmed)
+    : onMe
+      ? deals.filter((d) => d.owner?.id === meId || d.support.some((p) => p.id === meId))
+      : deals
   const days = entriesByDay(shown)
-  const posts = postsByDay(!showPosts ? [] : onMe ? tasks.filter((t) => t.assignee?.id === meId) : tasks)
+  const dayTasks = tasksByDay(!showPosts ? [] : onMe ? tasks.filter((t) => t.assignee?.id === meId) : tasks)
 
   const first = `${month}-01`
   const offset = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7 // Monday first
@@ -57,7 +65,7 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
           both
             ? 'Both teams: events, next steps and invoices due, and the growth team’s posts.'
             : workspace === 'growth'
-              ? 'The growth team’s posts by post date. Two on one day are flagged; turn on Both teams to plan around events.'
+              ? 'The growth team’s posts by post date, other projects’ deadlines, and confirmed events. Two posts on one day are flagged.'
               : 'Events, next steps and invoices due, for every semester.'
         }
       />
@@ -85,13 +93,13 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
           Both teams
         </button>
         <span className="ml-auto flex flex-wrap gap-2">
-          {showDeals &&
-            kinds.map((k) => (
-              <span key={k.kind} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${k.style}`}>
-                {k.label}
-              </span>
-            ))}
+          {shownKinds.map((k) => (
+            <span key={k.kind} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${k.style}`}>
+              {k.label}
+            </span>
+          ))}
           {showPosts && <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${postStyle}`}>Post</span>}
+          {showPosts && <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${deadlineStyle}`}>Deadline</span>}
         </span>
       </div>
 
@@ -103,8 +111,8 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
             </div>
           ))}
           {cells.map((day) => {
-            const entries = days.get(day) ?? []
-            const dayPosts = posts.get(day) ?? []
+            const entries = (days.get(day) ?? []).filter((e) => shownKinds.some((k) => k.kind === e.kind))
+            const dayPosts = (dayTasks.get(day) ?? []).filter(isPost)
             const inMonth = day.startsWith(month)
             return (
               <section
@@ -136,13 +144,17 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
                       </button>
                     </li>
                   ))}
-                  {dayPosts.map((task) => (
+                  {(dayTasks.get(day) ?? []).map((task) => (
                     <li key={task.id}>
                       <button
                         type="button"
                         onClick={() => onSelectTask(task.id)}
-                        title={`${task.title}: post${task.channels.length ? ` on ${task.channels.join(', ')}` : ''}`}
-                        className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] font-medium ${postStyle}`}
+                        title={
+                          isPost(task)
+                            ? `${task.title}: post${task.channels.length ? ` on ${task.channels.join(', ')}` : ''}`
+                            : `${task.title}: estimated deadline`
+                        }
+                        className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] font-medium ${isPost(task) ? postStyle : deadlineStyle}`}
                       >
                         {task.title}
                         {task.channels.length > 0 && <span className="font-normal opacity-75"> · {task.channels.join(', ')}</span>}

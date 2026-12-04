@@ -9,7 +9,9 @@ Words as this project uses them.
   **workspace** they start in: Business (pipeline, companies, contacts) or Growth (the growth board),
   switched in the header. Everyone can see both ([ADR 0012](docs/adr/0012-growth-board-and-email-reminders.md)).
 - **Growth board** and **growth task**: the growth team's board, and a card on it: a post (event,
-  partnership or job post), other content, or a project, with an assignee, a post date and channels.
+  partnership or job post), other content, or a project announcement, with an assignee, a post date and
+  channels; or an **other project**, growth work that isn't a post (an internal workshop, an automation), with
+  an estimated deadline instead ([ADR 0016](docs/adr/0016-other-projects-and-events-on-the-growth-calendar.md)).
   Backlog → Draft → Quality check → Scheduled → Posted, or Canceled. A task with the same status for 7 days
   has **no movement**.
 - **Involves Growth**: a deal the growth team posts about. When it reaches Agreement it makes a card in the
