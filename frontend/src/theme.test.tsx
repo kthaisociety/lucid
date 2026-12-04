@@ -99,6 +99,7 @@ test('six quick clicks on the logo unlock Vice, which stays unlocked', async () 
   expect(html().dataset.theme).toBe('dark')
   expect(html().dataset.flavor).toBe('vice')
   expect(button('Vice theme')).toHaveAttribute('aria-pressed', 'true')
+  expect(await screen.findByRole('status')).toHaveTextContent('Lucia') // the loading screen
 
   fireEvent.click(button('Light theme'))
   expect(html().dataset.flavor).toBeUndefined()

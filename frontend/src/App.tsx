@@ -39,8 +39,8 @@ import GmailBar from './components/layout/GmailBar'
 import Header from './components/layout/Header'
 import Sidebar, { MobileNav } from './components/layout/Sidebar'
 import { useTheme } from './theme'
-import { missionPassed } from './vice'
-import MissionPassed from './components/MissionPassed'
+import { missionPassed, wasted } from './vice'
+import ViceMoments from './components/ViceMoments'
 import CompaniesPage, { type CompanyActions } from './components/pages/CompaniesPage'
 import ContactsPage, { type ContactActions } from './components/pages/ContactsPage'
 import MyPage from './components/pages/MyPage'
@@ -337,6 +337,7 @@ export default function App() {
           if (done(saved.status) && !done(before.status)) {
             missionPassed(saved.feeSEK ? `${saved.company} · +${formatSEK(saved.feeSEK)}` : `${saved.company} signed`)
           }
+          if (saved.status === 'canceled' && before.status !== 'canceled') wasted(`${saved.company} canceled`)
         }
       } catch (err) {
         edits.current.doneSaving(id, keys)
@@ -501,7 +502,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen flex-col bg-gray-50 font-sans text-gray-900">
-      <MissionPassed />
+      <ViceMoments />
       <Header
         semesters={semesters}
         semester={semester}

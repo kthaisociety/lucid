@@ -3,6 +3,7 @@ import { Briefcase, Megaphone, Plus, Search } from 'lucide-react'
 import { TEAMS, type Team } from '../../data/deals'
 import { formatSEK } from '../../format'
 import { unlockVice, type ThemeChoice } from '../../theme'
+import { viceLoading } from '../../vice'
 import Logo from '../Logo'
 import Wordmark from '../Wordmark'
 
@@ -38,6 +39,8 @@ export default function Header(props: Props) {
     clicks.current.count = 0
     unlockVice()
     onTheme('vice')
+    // After the theme is applied, so the loading screen shows.
+    setTimeout(viceLoading)
   }
 
   return (
@@ -47,7 +50,7 @@ export default function Header(props: Props) {
           <span onClick={clickLogo} className="flex shrink-0" data-testid="logo">
             <Logo className="shadow-sm" />
           </span>
-          <div className="hidden sm:block">
+          <div className="hidden whitespace-nowrap sm:block">
             <h1 className="font-display text-sm leading-tight font-bold text-gray-900">
               <Wordmark />
             </h1>
@@ -126,11 +129,11 @@ export default function Header(props: Props) {
             <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600">
               Open Deals: <strong className="font-semibold text-gray-900">{openDeals}</strong>
             </div>
-            <div className="rounded-md border border-emerald-100 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">
-              Confirmed: <strong className="font-bold">{formatSEK(confirmedSEK)}</strong>
+            <div className="hud-box rounded-md border border-emerald-100 bg-emerald-50 px-3 py-1 text-xs text-emerald-800">
+              Confirmed: <strong className="hud-money font-bold">{formatSEK(confirmedSEK)}</strong>
             </div>
-            <div className="rounded-md border border-orange-100 bg-orange-50 px-3 py-1 text-xs text-orange-800">
-              Unpaid: <strong className="font-bold">{formatSEK(unpaidSEK)}</strong>
+            <div className="hud-box rounded-md border border-orange-100 bg-orange-50 px-3 py-1 text-xs text-orange-800">
+              Unpaid: <strong className="hud-money hud-owed font-bold">{formatSEK(unpaidSEK)}</strong>
             </div>
           </div>
           <button

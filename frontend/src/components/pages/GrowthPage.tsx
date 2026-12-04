@@ -1,6 +1,6 @@
 import { useEffect, useState, type DragEvent } from 'react'
 import { createGrowthTask, deleteGrowthTask, updateGrowthTask } from '../../api'
-import { missionPassed } from '../../vice'
+import { missionPassed, wasted } from '../../vice'
 import { semesterOptions, today, type Deal, type Person } from '../../data/deals'
 import {
   CHANNELS,
@@ -74,6 +74,7 @@ export default function GrowthPage({ tasks, onTasks, onOpenDeal, deals, openTask
       .then((saved) => {
         put(saved)
         if (saved.status === 'posted' && task.status !== 'posted') missionPassed(`${saved.title} posted`)
+        if (saved.status === 'canceled' && task.status !== 'canceled') wasted(`${saved.title} canceled`)
       })
       .catch((err: unknown) => {
         put(task)

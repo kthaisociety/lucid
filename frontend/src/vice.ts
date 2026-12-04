@@ -1,6 +1,11 @@
-// The Vice theme's game touches (src/theme.ts): a "mission passed" when work lands, only while Vice is on.
-export const MISSION_PASSED = 'lucid:mission-passed'
+// The Vice theme's game touches (src/theme.ts), shown only while Vice is on: "Mission passed!" when work
+// lands, "Wasted" when it's canceled, and a loading screen when Vice is found.
+export const VICE_MOMENT = 'lucid:vice-moment'
+export type ViceMoment = { kind: 'passed' | 'wasted' | 'loading'; what: string }
 
-export function missionPassed(what: string) {
-  if (document.documentElement.dataset.flavor === 'vice') window.dispatchEvent(new CustomEvent(MISSION_PASSED, { detail: what }))
+const show = (moment: ViceMoment) => {
+  if (document.documentElement.dataset.flavor === 'vice') window.dispatchEvent(new CustomEvent(VICE_MOMENT, { detail: moment }))
 }
+export const missionPassed = (what: string) => show({ kind: 'passed', what })
+export const wasted = (what: string) => show({ kind: 'wasted', what })
+export const viceLoading = () => show({ kind: 'loading', what: '' })
