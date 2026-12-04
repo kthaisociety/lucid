@@ -223,3 +223,84 @@ body {
     clip-path: inset(0.5em 0 0 0);
   }
 }
+
+/* The Vice theme's game touches: hidden unless it's on. */
+.wanted {
+  display: none;
+}
+
+:root[data-flavor="vice"] {
+  /* A neon line under the header. */
+  .app-header {
+    border-bottom: 2px solid transparent;
+    border-image: linear-gradient(90deg, #ff3d81, #ff9f43, #2dd4bf) 1;
+  }
+
+  /* The sidebar at sunset, above its theme switch and who's signed in. */
+  .vice-sky {
+    background:
+      url("./assets/vice-sky.svg") center bottom 7.5rem / 100% auto no-repeat,
+      linear-gradient(to bottom, transparent 40%, oklch(45% 0.15 350 / 0.4) calc(100% - 11rem), transparent calc(100% - 7.5rem)),
+      var(--color-surface);
+  }
+
+  /* Headings like a poster: bold, italic, upper case, in sunset colours. */
+  h1.font-display,
+  h2.font-display {
+    font-style: italic;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+  /* The wordmark in plain pink: gradient text would paint its d whole, and an upper-case D can't lose its
+     stem to become an a. */
+  h1.font-display {
+    color: #ff6b9d;
+  }
+  h2.font-display {
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #ff3d81, #ff9f43);
+    background-clip: text;
+    color: transparent;
+  }
+
+  .wanted {
+    display: flex;
+    gap: 1px;
+    font-size: 15px;
+    color: oklch(45% 0.03 305);
+  }
+  .wanted-on {
+    color: #ffd166;
+    text-shadow: 0 0 6px #ff9f43;
+  }
+}
+
+.mission-passed {
+  background: linear-gradient(90deg, transparent, oklch(15% 0.05 305 / 0.85) 20%, oklch(15% 0.05 305 / 0.85) 80%, transparent);
+  animation: mission-in 0.35s ease-out;
+}
+.mission-passed-title {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1;
+  background: linear-gradient(90deg, #ffd166, #ff9f43, #ff3d81);
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #000);
+}
+@keyframes mission-in {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-passed,
+  .wordmark-d {
+    animation: none;
+    transition: none;
+  }
+}

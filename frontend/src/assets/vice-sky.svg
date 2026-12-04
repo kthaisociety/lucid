@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 240">
+  <!-- The Vice theme's sunset (index.css): a striped sun going down behind palms. Drawn for Lucid. -->
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="0.55" stop-color="#ff7a59"/>
+      <stop offset="1" stop-color="#ff3d81"/>
+    </linearGradient>
+    <mask id="stripes">
+      <rect width="224" height="240" fill="#fff"/>
+      <rect y="132" width="224" height="3" fill="#000"/>
+      <rect y="142" width="224" height="4" fill="#000"/>
+      <rect y="153" width="224" height="5" fill="#000"/>
+      <rect y="165" width="224" height="6" fill="#000"/>
+    </mask>
+  </defs>
+  <circle cx="132" cy="150" r="58" fill="url(#sun)" mask="url(#stripes)"/>
+  <g fill="#170a22">
+    <!-- the far palm -->
+    <path d="M58 186c2-26 6-50 15-70l3 1c-8 20-12 44-13 69z"/>
+    <path d="M75 116c-10-6-24-6-34 2 11-3 22-1 31 4zM75 116c-4-10-14-17-26-17 10 4 18 10 22 19zM75 116c6-9 17-13 28-10-10 1-19 5-25 12zM75 116c10-2 21 3 27 12-8-5-17-7-26-8zM75 116c-2 10-9 18-18 22 7-6 12-13 14-22z"/>
+    <!-- the near palm -->
+    <path d="M176 200c-1-38-8-72-24-100l4-2c16 28 25 63 26 102z"/>
+    <path d="M154 98c-14-9-33-9-47 1 15-4 31-1 44 6zM154 98c-6-14-20-24-37-24 14 6 25 14 31 27zM154 98c8-12 24-18 39-14-14 1-26 7-34 17zM154 98c14-3 30 4 38 17-11-7-24-10-36-11zM154 98c-3 14-12 25-25 31 10-8 17-19 20-31zM154 98c5 12 4 25-3 36 2-12 0-23-5-33z"/>
+    <!-- the shore -->
+    <path d="M0 196c40-10 90-12 140-6s70 4 84 2v48H0z"/>
+  </g>
+</svg>

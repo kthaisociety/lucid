@@ -1,5 +1,6 @@
 import { useEffect, useState, type DragEvent } from 'react'
 import { createGrowthTask, deleteGrowthTask, updateGrowthTask } from '../../api'
+import { missionPassed } from '../../vice'
 import { semesterOptions, today, type Deal, type Person } from '../../data/deals'
 import {
   CHANNELS,
@@ -70,7 +71,10 @@ export default function GrowthPage({ tasks, onTasks, onOpenDeal, deals, openTask
     setError(null)
     put({ ...task, status })
     updateGrowthTask(task.id, { status })
-      .then(put)
+      .then((saved) => {
+        put(saved)
+        if (saved.status === 'posted' && task.status !== 'posted') missionPassed(`${saved.title} posted`)
+      })
       .catch((err: unknown) => {
         put(task)
         setError(`Couldn't move ${task.title}: ${messageOf(err)}`)

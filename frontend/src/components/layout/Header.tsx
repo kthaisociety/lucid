@@ -22,11 +22,12 @@ type Props = {
   onWorkspace: (team: Team) => void
   onNewTask: () => void
   onTheme: (theme: ThemeChoice) => void
+  wanted: number // overdue next steps: the Vice theme's wanted level
 }
 
 export default function Header(props: Props) {
   const { semesters, semester, onSemesterChange, query, onQueryChange, openDeals, confirmedSEK, unpaidSEK } = props
-  const { canAddLead, onNewLead, workspace, onWorkspace, onNewTask, onTheme } = props
+  const { canAddLead, onNewLead, workspace, onWorkspace, onNewTask, onTheme, wanted } = props
   const business = workspace === 'business'
   // Six quick clicks on the logo (VI) unlock the Vice theme and turn it on: an easter egg.
   const clicks = useRef({ count: 0, at: 0 })
@@ -40,7 +41,7 @@ export default function Header(props: Props) {
   }
 
   return (
-    <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-surface px-4 md:px-6">
+    <header className="app-header z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-surface px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-3 md:gap-4">
         <div className="flex items-center gap-2.5 sm:border-r sm:border-gray-200 sm:pr-4">
           <span onClick={clickLogo} className="flex shrink-0" data-testid="logo">
@@ -113,6 +114,14 @@ export default function Header(props: Props) {
       )}
       {business && (
         <div className="flex shrink-0 items-center gap-4">
+          {/* Shown only in Vice (index.css): a star for each overdue next step, up to five. */}
+          <span className="wanted" title={`Wanted level: ${wanted} overdue next ${wanted === 1 ? 'step' : 'steps'}`}>
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i} className={i < wanted ? 'wanted-on' : undefined} aria-hidden>
+                ★
+              </span>
+            ))}
+          </span>
           <div className="hidden items-center gap-2 xl:flex">
             <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-600">
               Open Deals: <strong className="font-semibold text-gray-900">{openDeals}</strong>
