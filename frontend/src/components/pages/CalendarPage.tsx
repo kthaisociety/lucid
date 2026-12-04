@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
 import { today, type Deal, type Team } from '../../data/deals'
 import { isPost, tasksByDay, type GrowthTask } from '../../data/growth'
 import { addDays, entriesByDay, type CalendarKind } from '../../data/views'
 import { chip } from '../chip'
+import CalendarFeedDialog from '../dialogs/CalendarFeedDialog'
 import { formatDate } from '../../format'
 import { PageTitle } from './common'
 
@@ -37,6 +38,7 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
   const [month, setMonth] = useState(todayDate.slice(0, 7)) // YYYY-MM
   const [onMe, setOnMe] = useState(false)
   const [both, setBoth] = useState(false)
+  const [subscribing, setSubscribing] = useState(false)
   const showDeals = workspace === 'business' || both
   const showPosts = workspace === 'growth' || both
   const shownKinds = showDeals ? kinds : kinds.filter((k) => k.kind === 'event')
@@ -91,6 +93,9 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
         )}
         <button type="button" aria-pressed={both} onClick={() => setBoth((on) => !on)} className={chip(both)}>
           Both teams
+        </button>
+        <button type="button" onClick={() => setSubscribing(true)} className={chip(false)}>
+          <CalendarPlus size={13} aria-hidden /> On your phone
         </button>
         <span className="ml-auto flex flex-wrap gap-2">
           {shownKinds.map((k) => (
@@ -167,6 +172,7 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
           })}
         </div>
       </div>
+      {subscribing && <CalendarFeedDialog onClose={() => setSubscribing(false)} />}
     </div>
   )
 }

@@ -8,6 +8,8 @@ Words as this project uses them.
   content. A member's **team** (business or growth) decides who gets growth reminders and which
   **workspace** they start in: Business (pipeline, companies, contacts) or Growth (the growth board),
   switched in the header. Everyone can see both ([ADR 0012](docs/adr/0012-growth-board-and-email-reminders.md)).
+- **Calendar feed**: a member's private iCal link (`/api/calendar/<token>.ics`) that their phone's calendar
+  subscribes to, showing their team's calendar ([ADR 0017](docs/adr/0017-calendar-feeds.md)).
 - **Growth board** and **growth task**: the growth team's board, and a card on it: a post (event,
   partnership or job post), other content, or a project announcement, with an assignee, a post date and
   channels; or an **other project**, growth work that isn't a post (an internal workshop, an automation), with

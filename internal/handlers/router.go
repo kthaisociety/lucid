@@ -63,6 +63,7 @@ func NewRouter(d Deps) *gin.Engine {
 	signedIn.POST("/deals/:id/notes", addNote(d.Deals))
 	registerCompanies(signedIn, d.Deals)
 	registerGrowth(signedIn, d.Deals)
+	registerCalendar(api, signedIn, d.Deals)
 	registerTeam(signedIn, d.Deals, d.Gmail, d.Fathom)
 	if d.Gmail != nil && d.Sessions != nil {
 		registerGmail(r, signedIn, d.GmailOIDC, d.Sessions, d.Gmail, d.GmailSync)
