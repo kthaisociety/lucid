@@ -169,3 +169,8 @@ export const createGrowthTask = (task: GrowthTaskInput) => call<GrowthTask>('POS
 export const updateGrowthTask = (id: string, patch: GrowthTaskInput) =>
   call<GrowthTask>('PATCH', `/api/growth/tasks/${encodeURIComponent(id)}`, patch)
 export const deleteGrowthTask = (id: string) => call<void>('DELETE', `/api/growth/tasks/${encodeURIComponent(id)}`)
+
+// Your calendar feed's secret token, which calendar apps subscribe to (docs/adr/0017); null until you make one.
+export const fetchCalendarToken = () => call<{ token: string | null }>('GET', '/api/me/calendar')
+// A new token: the old link, if any, stops working.
+export const newCalendarToken = () => call<{ token: string }>('POST', '/api/me/calendar')

@@ -1,0 +1,133 @@
+package deals
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
+	"errors"
+	"strings"
+
+	"gorm.io/gorm"
+
+	"github.com/kthaisociety/lucid/internal/auth"
+)
+
+// ErrNoSuchFeed is a calendar feed token that no member has: never made, replaced, or its member removed.
+var ErrNoSuchFeed = errors.New("no such calendar feed")
+
+// CalendarEntry is one day or span on a member's calendar feed (docs/adr/0017): all-day, from Start to End
+// (inclusive).
+type CalendarEntry struct {
+	UID        string
+	Start, End Date
+	Summary    string
+}
+
+// CalendarToken is the signed-in member's calendar feed token, or "" if they have none yet.
+func (s *Store) CalendarToken(ctx context.Context, u auth.User) (string, error) {
+	var token *string
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		m, err := s.memberFor(tx, u)
+		if err != nil {
+			return err
+		}
+		return tx.Raw("SELECT calendar_token FROM members WHERE id = ?", m.ID).Scan(&token).Error
+	})
+	if err != nil || token == nil {
+		return "", err
+	}
+	return *token, nil
+}
+
+// NewCalendarToken gives the signed-in member a new calendar feed token: the old one, if any, stops working.
+func (s *Store) NewCalendarToken(ctx context.Context, u auth.User) (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	token := base64.RawURLEncoding.EncodeToString(b)
+	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		m, err := s.memberFor(tx, u)
+		if err != nil {
+			return err
+		}
+		return tx.Exec("UPDATE members SET calendar_token = ? WHERE id = ?", token, m.ID).Error
+	})
+	return token, err
+}
+
+// CalendarFeed is what the calendar shows the token's member by default, as the Calendar page does for their
+// team: for business, events, next steps due on open deals, and invoices to be paid; for growth, confirmed
+// events and the board's posts and deadlines. The name says whose it is.
+func (s *Store) CalendarFeed(ctx context.Context, token string) (name string, entries []CalendarEntry, err error) {
+	if token == "" {
+		return "", nil, ErrNoSuchFeed
+	}
+	db := s.db.WithContext(ctx)
+	var m Member
+	err = db.Where("calendar_token = ?", token).Take(&m).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", nil, ErrNoSuchFeed
+	}
+	if err != nil {
+		return "", nil, err
+	}
+	growth := m.Team == "growth"
+
+	var deals []Deal
+	q := db.Preload("Company").Where("status <> 'canceled'")
+	if growth {
+		q = q.Where("status IN ('agreement', 'signed', 'finished') AND start_date IS NOT NULL")
+	}
+	if err := q.Order("created_at, id").Find(&deals).Error; err != nil {
+		return "", nil, err
+	}
+	for _, d := range deals {
+		company := d.ID
+		if d.Company != nil {
+			company = d.Company.Name
+		}
+		if d.StartDate != nil {
+			what := d.DealType
+			if d.EventType != "" && d.EventType != "TBA" {
+				what = d.EventType
+			}
+			end := *d.StartDate
+			if d.EndDate != nil && *d.EndDate > end {
+				end = *d.EndDate
+			}
+			entries = append(entries, CalendarEntry{"event-" + d.ID, *d.StartDate, end, company + " · " + what})
+		}
+		if growth {
+			continue
+		}
+		if d.NextStepDue != nil && d.Status != "finished" {
+			summary := "Next step: " + company
+			if d.NextStep != "" {
+				summary += ": " + d.NextStep
+			}
+			entries = append(entries, CalendarEntry{"next-step-" + d.ID, *d.NextStepDue, *d.NextStepDue, summary})
+		}
+		if d.InvoiceDue != nil && (d.InvoiceStatus == nil || (*d.InvoiceStatus != "paid" && *d.InvoiceStatus != "cancelled")) {
+			entries = append(entries, CalendarEntry{"invoice-" + d.ID, *d.InvoiceDue, *d.InvoiceDue, "Invoice due: " + company})
+		}
+	}
+	if !growth {
+		return "Lucid · Business", entries, nil
+	}
+
+	var tasks []GrowthTask
+	if err := db.Where("status <> 'canceled' AND post_date IS NOT NULL").Order("post_date, created_at").Find(&tasks).Error; err != nil {
+		return "", nil, err
+	}
+	for _, t := range tasks {
+		summary := "Post: " + t.Title
+		if t.TaskType == "other_project" { // not a post: its date is an estimated deadline (docs/adr/0016)
+			summary = "Deadline: " + t.Title
+		} else if len(t.Channels) > 0 {
+			summary += " (" + strings.Join(t.Channels, ", ") + ")"
+		}
+		entries = append(entries, CalendarEntry{"growth-task-" + t.ID, *t.PostDate, *t.PostDate, summary})
+	}
+	return "Lucid · Growth", entries, nil
+}
