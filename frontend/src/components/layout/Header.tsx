@@ -1,7 +1,10 @@
+import { useRef } from 'react'
 import { Briefcase, Megaphone, Plus, Search } from 'lucide-react'
 import { TEAMS, type Team } from '../../data/deals'
 import { formatSEK } from '../../format'
+import { unlockVice, type ThemeChoice } from '../../theme'
 import Logo from '../Logo'
+import Wordmark from '../Wordmark'
 
 type Props = {
   semesters: string[]
@@ -18,20 +21,35 @@ type Props = {
   workspace: Team
   onWorkspace: (team: Team) => void
   onNewTask: () => void
+  onTheme: (theme: ThemeChoice) => void
 }
 
 export default function Header(props: Props) {
   const { semesters, semester, onSemesterChange, query, onQueryChange, openDeals, confirmedSEK, unpaidSEK } = props
-  const { canAddLead, onNewLead, workspace, onWorkspace, onNewTask } = props
+  const { canAddLead, onNewLead, workspace, onWorkspace, onNewTask, onTheme } = props
   const business = workspace === 'business'
+  // Six quick clicks on the logo (VI) unlock the Vice theme and turn it on: an easter egg.
+  const clicks = useRef({ count: 0, at: 0 })
+  const clickLogo = () => {
+    const now = Date.now()
+    clicks.current = { count: now - clicks.current.at < 1000 ? clicks.current.count + 1 : 1, at: now }
+    if (clicks.current.count < 6) return
+    clicks.current.count = 0
+    unlockVice()
+    onTheme('vice')
+  }
 
   return (
     <header className="z-20 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-surface px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-3 md:gap-4">
         <div className="flex items-center gap-2.5 sm:border-r sm:border-gray-200 sm:pr-4">
-          <Logo className="shrink-0 shadow-sm" />
+          <span onClick={clickLogo} className="flex shrink-0" data-testid="logo">
+            <Logo className="shadow-sm" />
+          </span>
           <div className="hidden sm:block">
-            <h1 className="font-display text-sm leading-tight font-bold text-gray-900">Lucid</h1>
+            <h1 className="font-display text-sm leading-tight font-bold text-gray-900">
+              <Wordmark />
+            </h1>
             <p className="text-[11px] font-medium text-gray-500">Corporate Outreach CRM</p>
           </div>
         </div>

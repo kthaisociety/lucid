@@ -39,6 +39,7 @@ beforeEach(() => {
   stubApi()
   localStorage.clear()
   delete html().dataset.theme
+  delete html().dataset.flavor
 })
 
 afterEach(() => {
@@ -84,4 +85,26 @@ test('without storage the theme still switches, for this visit', async () => {
   fireEvent.click(button('Dark theme'))
   expect(html().dataset.theme).toBe('dark')
   vi.restoreAllMocks()
+})
+
+test('six quick clicks on the logo unlock Vice, which stays unlocked', async () => {
+  stubDevice(false)
+  renderApp()
+  expect(screen.queryAllByRole('button', { name: 'Vice theme' })).toHaveLength(0)
+
+  const logo = screen.getByTestId('logo')
+  for (let i = 0; i < 5; i++) fireEvent.click(logo)
+  expect(html().dataset.flavor).toBeUndefined() // five isn't enough
+  fireEvent.click(logo)
+  expect(html().dataset.theme).toBe('dark')
+  expect(html().dataset.flavor).toBe('vice')
+  expect(button('Vice theme')).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(button('Light theme'))
+  expect(html().dataset.flavor).toBeUndefined()
+  expect(button('Vice theme')).toHaveAttribute('aria-pressed', 'false') // still there to go back to
+
+  cleanup()
+  renderApp()
+  expect(button('Vice theme')).toBeTruthy()
 })

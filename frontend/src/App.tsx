@@ -507,6 +507,7 @@ export default function App() {
         onNewLead={() => setAddingLead(true)}
         workspace={workspace}
         onWorkspace={switchWorkspace}
+        onTheme={setTheme}
         onNewTask={() => {
           setAddingTask(true)
           if (pathname !== '/growth') navigate('/growth')
