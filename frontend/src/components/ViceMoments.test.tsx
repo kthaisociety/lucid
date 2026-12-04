@@ -15,7 +15,7 @@ test('missions are passed and deals wasted on screen only in the Vice theme', ()
 
   document.documentElement.dataset.flavor = 'vice'
   act(() => missionPassed('Granit Consulting signed'))
-  expect(screen.getByRole('status')).toHaveTextContent('Mission passed!Granit Consulting signed')
+  expect(screen.getByRole('status')).toHaveTextContent('Mission passed!Respect +Granit Consulting signed')
   act(() => wasted('Saltsjö Insurance canceled'))
   expect(screen.getByRole('status')).toHaveTextContent('WastedSaltsjö Insurance canceled')
 })

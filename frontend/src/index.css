@@ -326,7 +326,7 @@ body {
 }
 .vice-loading-bar {
   background: linear-gradient(90deg, #ff3d81, #ff9f43, #2dd4bf);
-  animation: vice-load 2.3s ease-in-out forwards;
+  animation: vice-load 2.8s ease-in-out forwards;
 }
 @keyframes vice-load {
   from {
@@ -336,6 +336,67 @@ body {
     width: 100%;
   }
 }
+/* When the bar is full, at 3s (ViceMoments.tsx): the tip makes way for "Mission passed! Respect +". */
+.vice-loaded {
+  opacity: 0;
+  animation: vice-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) 3s forwards;
+}
+.vice-tip {
+  animation: vice-out 0.2s ease-in 2.9s forwards;
+}
+.vice-respect {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 2px 0 #000;
+}
+@keyframes vice-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes vice-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Banknotes raining down (ViceMoments.tsx): each falls with a spin, and flutters as it goes. */
+.vice-note {
+  position: absolute;
+  top: 0;
+  transform: translateY(-15vh) scale(var(--size));
+  animation-name: vice-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.4));
+}
+.vice-note-flutter {
+  display: block;
+  animation: vice-flutter ease-in-out infinite alternate;
+}
+@keyframes vice-fall {
+  to {
+    transform: translateY(115vh) rotate(var(--spin)) scale(var(--size));
+  }
+}
+@keyframes vice-flutter {
+  from {
+    transform: rotateX(0deg) rotateZ(-12deg) translateX(-10px);
+  }
+  to {
+    transform: rotateX(70deg) rotateZ(12deg) translateX(10px);
+  }
+}
+
 @keyframes vice-fade {
   from {
     opacity: 0;
@@ -366,6 +427,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .vice-rain {
+    display: none;
+  }
   .vice-banner,
   .vice-loading,
   .vice-loading-bar,
