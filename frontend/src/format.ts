@@ -28,3 +28,6 @@ export function messageOf(err: unknown): string {
 
 // A rate as a whole percentage, or a dash when there is none yet.
 export const percent = (rate: number | null) => (rate === null ? '—' : `${Math.round(rate * 100)}%`)
+
+// Only web addresses become links: anything else (a javascript: URL, say) is shown as text.
+export const isWebAddress = (value: string) => /^https?:\/\/[^/\s]/i.test(value)

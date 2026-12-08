@@ -23,7 +23,7 @@ import {
   type Status,
 } from '../../data/deals'
 import { GROWTH_STATUSES } from '../../data/growth'
-import { formatDate } from '../../format'
+import { formatDate, isWebAddress } from '../../format'
 import type { DealPatch } from '../../api'
 import { useDraft, useModal } from '../../hooks'
 import { DealTypeBadge, NudgeBadge } from '../badges'
@@ -641,9 +641,6 @@ const LINKS = [
   { key: 'contract', label: 'Contract' },
   { key: 'writeUp', label: 'Write-up' },
 ] as const satisfies { key: keyof Deal['links']; label: string }[]
-
-// Only web addresses become links: anything else (a javascript: URL, say) is shown as text.
-const isWebAddress = (value: string) => /^https?:\/\/[^/\s]/i.test(value)
 
 // A link to a deal's folder or document: edited in place, saved when you leave the field, and opened from
 // the icon beside it.
