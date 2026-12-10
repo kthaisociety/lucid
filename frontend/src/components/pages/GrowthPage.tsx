@@ -448,10 +448,23 @@ function TaskDialog({
             ))}
           </select>
         </label>
-        <label className="block">
-          {dateLabel(taskType)}
-          <input type="date" value={postDate} onChange={(e) => setPostDate(e.target.value)} className={inputClass} />
-        </label>
+        {/* Browsers' date fields have no clear button of their own: a task on hold keeps no date. */}
+        <div className="relative">
+          <label className="block">
+            {dateLabel(taskType)}
+            <input type="date" value={postDate} onChange={(e) => setPostDate(e.target.value)} className={inputClass} />
+          </label>
+          {postDate && (
+            <button
+              type="button"
+              aria-label={`Clear ${dateLabel(taskType).toLowerCase()}`}
+              onClick={() => setPostDate('')}
+              className="absolute top-0 right-0 text-[11px] font-medium text-indigo-700 hover:underline"
+            >
+              Clear
+            </button>
+          )}
+        </div>
       </div>
       {isPost({ taskType }) && event?.startDate && suggestedPostDates(event.startDate, event.endDate, today()).length > 0 && (
         <div>
