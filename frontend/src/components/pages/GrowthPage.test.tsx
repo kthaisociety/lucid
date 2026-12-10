@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Deal } from '../../data/deals'
 import type { GrowthTask } from '../../data/growth'
+import { formatDate } from '../../format'
 import GrowthPage from './GrowthPage'
 
 afterEach(() => {
@@ -21,6 +22,8 @@ const task = (fields: Partial<GrowthTask>): GrowthTask => ({
   channels: [],
   status: 'backlog',
   notes: '',
+  repeats: null,
+  skippedDates: [],
   sourceDeal: null,
   statusChangedAt: '2020-01-01T10:00:00Z',
   createdAt: '2020-01-01T10:00:00Z',
@@ -165,4 +168,36 @@ test('an other project has an estimated deadline instead of a post date, and no 
   const card = await within(screen.getByRole('region', { name: 'Backlog' })).findByRole('button', { name: /Post report automation/ })
   expect(card).toHaveTextContent('Other project · deadline')
   expect(posted[0]).toMatchObject({ taskType: 'other_project', postDate: '2026-12-11', channels: [] })
+})
+
+test('a recurring post skips the dates picked, and stays on the board without going overdue', async () => {
+  const posted = stubFetch()
+  const sunday = (n: number) => {
+    const d = new Date()
+    d.setUTCDate(d.getUTCDate() + ((7 - d.getUTCDay()) % 7) + 7 * n) // the nth Sunday from today
+    return d.toISOString().slice(0, 10)
+  }
+  render(<Board initial={[]} creating />)
+
+  fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'AI Top reads' } })
+  fireEvent.change(screen.getByLabelText('Post date'), { target: { value: sunday(0) } })
+  fireEvent.change(screen.getByLabelText('Repeats'), { target: { value: 'weekly' } })
+  expect(screen.getByRole('option', { name: 'Every Sunday' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: `Skip ${formatDate(sunday(2))}` }))
+  expect(screen.getByRole('button', { name: `Skip ${formatDate(sunday(2))}` })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
+
+  const card = await within(screen.getByRole('region', { name: 'Backlog' })).findByRole('button', { name: /AI Top reads/ })
+  expect(card).toHaveTextContent('Event post · Every Sunday')
+  expect(posted[0]).toMatchObject({ postDate: sunday(0), repeats: 'weekly', skippedDates: [sunday(2)] })
+})
+
+test('a LinkedIn post a day from another one is warned about, never stopped', () => {
+  render(<Board initial={[task({ id: 't-li', title: 'Granit job post', postDate: '2027-03-02', channels: ['LinkedIn'] })]} creating />)
+  fireEvent.change(screen.getByLabelText('Post date'), { target: { value: '2027-03-03' } })
+  expect(screen.queryByRole('note')).toBeNull() // not on LinkedIn yet
+  fireEvent.click(screen.getByLabelText('LinkedIn'))
+  expect(screen.getByRole('note')).toHaveTextContent('Less than a day from another LinkedIn post: Granit job post (2 Mar 2027)')
+  fireEvent.change(screen.getByLabelText('Post date'), { target: { value: '2027-03-04' } })
+  expect(screen.queryByRole('note')).toBeNull() // a day's gap
 })

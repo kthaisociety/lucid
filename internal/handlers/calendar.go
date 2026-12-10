@@ -94,6 +94,16 @@ func ics(name string, entries []deals.CalendarEntry, now time.Time) []byte {
 		line("DTSTAMP:" + stamp)
 		line("DTSTART;VALUE=DATE:" + day(e.Start))
 		line("DTEND;VALUE=DATE:" + end.AddDate(0, 0, 1).Format("20060102")) // the day after: DTEND is exclusive
+		if e.RRule != "" {
+			line("RRULE:" + e.RRule)
+		}
+		if len(e.Except) > 0 {
+			days := make([]string, len(e.Except))
+			for i, d := range e.Except {
+				days[i] = day(d)
+			}
+			line("EXDATE;VALUE=DATE:" + strings.Join(days, ","))
+		}
 		line("SUMMARY:" + text(e.Summary))
 		line("TRANSP:TRANSPARENT")
 		line("END:VEVENT")

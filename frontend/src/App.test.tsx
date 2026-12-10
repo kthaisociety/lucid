@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { today } from './data/deals'
+import { addDays } from './data/views'
 import { formatDate } from './format'
 import { stubApi, type FakeApi } from './test/fakeApi'
 import { devMember, earlierSemester, lastSemester, thisSemester } from './test/fixtures'
@@ -1000,6 +1001,35 @@ test('the growth calendar shows posts, flags two on one day, and opens a card; B
   expect(within(dialog).getByLabelText('Title')).toHaveValue('Hackathon teaser')
 })
 
+test('on the growth calendar a post is dragged to another day, LinkedIn posts on days running are flagged, and a recurring one comes round', async () => {
+  api = stubApi({ team: 'growth' })
+  // Days in today's week, which the month always shows: one step (y) and two (x) towards its middle.
+  const step = (new Date(`${today()}T00:00:00Z`).getUTCDay() + 6) % 7 < 3 ? 1 : -1
+  const y = addDays(today(), step)
+  const x = addDays(today(), 2 * step)
+  api.growthTasks = [
+    { ...growthTask, id: 't-1', title: 'Hackathon teaser', status: 'scheduled' as const, postDate: today() },
+    { ...growthTask, id: 't-2', title: 'Granit job post', status: 'scheduled' as const, postDate: x },
+    { ...growthTask, id: 't-3', title: 'AI Top reads', taskType: 'content' as const, channels: ['Newsletter' as const], postDate: addDays(today(), -14), repeats: 'weekly' as const },
+  ]
+  renderAt('/calendar')
+
+  const region = (day: string) => screen.getByRole('region', { name: formatDate(day) })
+  const teaser = await within(await screen.findByRole('region', { name: formatDate(today()) })).findByRole('button', { name: /Hackathon teaser/ })
+  // Two weeks on, the recurring post comes round; its dates are its rule's, so it isn't dragged.
+  expect(within(region(today())).getByRole('button', { name: /AI Top reads/ })).toHaveAttribute('draggable', 'false')
+  expect(screen.queryByTitle(/A LinkedIn post the day before/)).not.toBeInTheDocument()
+
+  const dataTransfer = fakeDataTransfer()
+  fireEvent.dragStart(teaser, { dataTransfer })
+  fireEvent.dragOver(region(y), { dataTransfer })
+  fireEvent.drop(region(y), { dataTransfer })
+  expect(within(region(y)).getByRole('button', { name: /Hackathon teaser/ })).toBeInTheDocument()
+  await waitFor(() => expect(patches()).toEqual([{ method: 'PATCH', path: '/api/growth/tasks/t-1', body: { postDate: y } }]))
+  // Now next to the job post, both on LinkedIn: the later day is flagged.
+  expect(within(region(step > 0 ? x : y)).getByTitle(/A LinkedIn post the day before/)).toBeInTheDocument()
+})
+
 test('Team lists the business team; admins add members and change roles', async () => {
   renderAt('/team')
 
@@ -1204,6 +1234,8 @@ const growthTask = {
   channels: ['LinkedIn' as const],
   status: 'draft' as const,
   notes: '',
+  repeats: null,
+  skippedDates: [],
   sourceDeal: null,
   statusChangedAt: '2020-01-01T10:00:00Z', // no movement since
   createdAt: new Date().toISOString(),

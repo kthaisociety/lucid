@@ -31,6 +31,7 @@ func TestRemindersGoToGrowthMembersOnceAWeekFromMondayAt10(t *testing.T) {
 		`{"semester":"HT 2026","title":"Hackathon post","taskType":"event_post","postDate":"2026-11-27","assigneeId":"` + kim.ID + `"}`,
 		`{"semester":"HT 2026","title":"Old recap","taskType":"content","status":"posted","assigneeId":"` + kim.ID + `"}`,
 		`{"semester":"HT 2026","title":"Post report automation","taskType":"other_project","postDate":"2026-12-11","assigneeId":"` + kim.ID + `"}`,
+		`{"semester":"HT 2026","title":"AI Top reads","taskType":"content","status":"scheduled","postDate":"2026-11-01","repeats":"weekly","assigneeId":"` + kim.ID + `"}`,
 	} {
 		cols, err := deals.ParseGrowthTask([]byte(body))
 		require.NoError(t, err)
@@ -38,7 +39,7 @@ func TestRemindersGoToGrowthMembersOnceAWeekFromMondayAt10(t *testing.T) {
 		require.NoError(t, err)
 	}
 	// A card that hasn't moved for over a week.
-	require.NoError(t, db.Exec("UPDATE growth_tasks SET status_changed_at = '2026-11-21T11:00:00+01:00' WHERE title = 'Hackathon post'").Error)
+	require.NoError(t, db.Exec("UPDATE growth_tasks SET status_changed_at = '2026-11-21T11:00:00+01:00' WHERE title IN ('Hackathon post', 'AI Top reads')").Error)
 
 	var out []sent
 	fail := false
@@ -65,6 +66,7 @@ func TestRemindersGoToGrowthMembersOnceAWeekFromMondayAt10(t *testing.T) {
 	assert.Contains(t, out[0].body, "Hackathon post: Backlog, post date 2026-11-27, OVERDUE, no movement for 9 days")
 	assert.NotContains(t, out[0].body, "Old recap")
 	assert.Contains(t, out[0].body, "Post report automation: Backlog, deadline 2026-12-11\n")
+	assert.Contains(t, out[0].body, "AI Top reads: Scheduled, repeats weekly from 2026-11-01\n", "a recurring card is never overdue or stuck")
 	assert.Contains(t, out[0].body, "https://lucid.example.com/growth")
 	assert.Equal(t, "noa@example.com", out[1].to)
 	assert.Contains(t, out[1].body, "no open cards")

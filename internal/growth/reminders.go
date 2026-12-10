@@ -144,8 +144,12 @@ func (r *Reminders) reminderBody(m deals.Member, tasks []deals.GrowthTask, now t
 	return b.String()
 }
 
-// flags says whether an open task is overdue or has had no movement.
+// flags says whether an open task is overdue or has had no movement. A recurring task is neither: it stays put
+// while its dates come round (docs/adr/0018).
 func flags(t deals.GrowthTask, now time.Time) string {
+	if t.Repeats != nil {
+		return fmt.Sprintf(", repeats %s from %s", *t.Repeats, *t.PostDate)
+	}
 	var s string
 	if t.PostDate != nil {
 		when := "post date"

@@ -1,4 +1,5 @@
 import { useEffect, useState, type DragEvent } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { createGrowthTask, deleteGrowthTask, updateGrowthTask } from '../../api'
 import { missionPassed, wasted } from '../../vice'
 import { semesterOptions, today, type Deal, type Person } from '../../data/deals'
@@ -10,13 +11,18 @@ import {
   hasNoMovement,
   isPost,
   isOverdue,
+  linkedInNeighbours,
+  occurrences,
+  repeatLabel,
   suggestedPostDates,
   typeLabel,
   type GrowthStatus,
   type GrowthTask,
   type GrowthTaskInput,
   type GrowthTaskType,
+  type Repeats,
 } from '../../data/growth'
+import { addDays } from '../../data/views'
 import { formatDate, messageOf } from '../../format'
 import FormDialog, { inputClass } from '../dialogs/FormDialog'
 import { chip } from '../chip'
@@ -24,8 +30,8 @@ import OwnerAvatar from '../OwnerAvatar'
 import ViewToggle, { type View } from '../ViewToggle'
 import { cell, headCell, table } from './common'
 
-// Its own drag type, so a deal card can't be dropped on this board.
-const TASK_DRAG_TYPE = 'application/x-lucid-growth-task'
+// Its own drag type, so a deal card can't be dropped on this board; the calendar moves tasks with it too.
+export const TASK_DRAG_TYPE = 'application/x-lucid-growth-task'
 
 type Props = {
   // Every semester's tasks, which the app loads with the deals; onTasks changes them.
@@ -165,6 +171,7 @@ export default function GrowthPage({ tasks, onTasks, onOpenDeal, deals, openTask
       {creating && (
         <TaskDialog
           task={null}
+          tasks={tasks}
           semester={semester}
           members={members}
           meId={meId}
@@ -178,6 +185,7 @@ export default function GrowthPage({ tasks, onTasks, onOpenDeal, deals, openTask
       {editing && (
         <TaskDialog
           task={editing}
+          tasks={tasks}
           event={deals.find((d) => d.id === editing.sourceDeal?.id && d.dealType === 'Event' && d.startDate)}
           semester={editing.semester}
           onOpenDeal={(id) => {
@@ -268,7 +276,8 @@ function Column({
             </div>
             <p className="mt-0.5 text-[11px] text-gray-500">
               {typeLabel(task.taskType)}
-              {task.postDate && (
+              {task.repeats && ` · ${repeatLabel(task.repeats, task.postDate)}`}
+              {task.postDate && !task.repeats && (
                 <span className={isOverdue(task, today) ? 'font-semibold text-red-600' : ''}>
                   {isPost(task) ? ' · ' : ' · deadline '}
                   {formatDate(task.postDate)}
@@ -325,7 +334,7 @@ function TaskTable({ tasks, today, onOpen }: { tasks: GrowthTask[]; today: strin
               <td className={cell}>{GROWTH_STATUSES[statusOrder(t)].label}</td>
               <td className={cell}>{t.assignee?.name ?? '—'}</td>
               <td className={`${cell} whitespace-nowrap ${isOverdue(t, today) ? 'font-semibold text-red-600' : 'text-gray-500'}`}>
-                {t.postDate ? formatDate(t.postDate) : '—'}
+                {t.repeats ? repeatLabel(t.repeats, t.postDate) : t.postDate ? formatDate(t.postDate) : '—'}
                 {isOverdue(t, today) && ' (overdue)'}
               </td>
               <td className={`${cell} text-gray-500`}>{t.channels.join(', ') || '—'}</td>
@@ -346,6 +355,7 @@ function TaskTable({ tasks, today, onOpen }: { tasks: GrowthTask[]; today: strin
 
 function TaskDialog({
   task,
+  tasks,
   event,
   onOpenDeal,
   semester: initialSemester,
@@ -356,6 +366,7 @@ function TaskDialog({
   onClose,
 }: {
   task: GrowthTask | null
+  tasks: GrowthTask[] // every task, for LinkedIn posts too close to this one
   event?: Deal // the event the card is about, when it's an event's
   onOpenDeal?: (id: string) => void
   semester: string
@@ -373,6 +384,9 @@ function TaskDialog({
   const [channels, setChannels] = useState(task?.channels ?? [])
   const [status, setStatus] = useState(task?.status ?? 'backlog')
   const [notes, setNotes] = useState(task?.notes ?? '')
+  const [repeats, setRepeats] = useState<Repeats | ''>(task?.repeats ?? '')
+  const [skipped, setSkipped] = useState(task?.skippedDates ?? [])
+  const tooClose = postDate && isPost({ taskType }) && channels.includes('LinkedIn') ? linkedInNeighbours(tasks, postDate, task?.id) : []
   // Growth members first: they're who the board is for.
   const people = [...members].sort((a, b) => Number(b.team === 'growth') - Number(a.team === 'growth'))
 
@@ -390,6 +404,8 @@ function TaskDialog({
           channels: isPost({ taskType }) ? channels : [],
           status,
           notes,
+          repeats: repeats || null,
+          skippedDates: skipped,
         })
       }
       onDelete={onDelete}
@@ -450,9 +466,53 @@ function TaskDialog({
         </label>
         <label className="block">
           {dateLabel(taskType)}
-          <input type="date" value={postDate} onChange={(e) => setPostDate(e.target.value)} className={inputClass} />
+          <input type="date" required={repeats !== ''} value={postDate} onChange={(e) => setPostDate(e.target.value)} className={inputClass} />
+        </label>
+        <label className="block">
+          Repeats
+          <select value={repeats} onChange={(e) => setRepeats(e.target.value as Repeats | '')} className={inputClass}>
+            <option value="">Doesn’t repeat</option>
+            <option value="weekly">{repeatLabel('weekly', postDate || null)}</option>
+            <option value="monthly">{repeatLabel('monthly', postDate || null)}</option>
+          </select>
         </label>
       </div>
+      {/* At least a day between LinkedIn posts: a warning, never a block (docs/adr/0018). */}
+      {tooClose.length > 0 && (
+        <p role="note" className="flex items-start gap-1 text-xs font-normal text-amber-700">
+          <AlertTriangle size={13} aria-hidden className="mt-0.5 shrink-0" />
+          <span>
+            Less than a day from another LinkedIn post: {tooClose.map((n) => `${n.task.title} (${formatDate(n.date)})`).join(', ')}. The team aims for a day
+            between LinkedIn posts.
+          </span>
+        </p>
+      )}
+      {repeats && postDate && (
+        <div>
+          <p>Coming up: click a date to skip it (an exam week), or again to bring it back</p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {occurrences({ postDate, repeats }, today(), addDays(today(), 365))
+              .slice(0, 12)
+              .map((d) => {
+                const skip = skipped.includes(d)
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-label={`Skip ${formatDate(d)}`}
+                    aria-pressed={skip}
+                    onClick={() => setSkipped(skip ? skipped.filter((s) => s !== d) : [...skipped, d])}
+                    className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                      skip ? 'border-gray-200 text-gray-400 line-through' : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                    }`}
+                  >
+                    {formatDate(d)}
+                  </button>
+                )
+              })}
+          </div>
+        </div>
+      )}
       {isPost({ taskType }) && event?.startDate && suggestedPostDates(event.startDate, event.endDate, today()).length > 0 && (
         <div>
           <p>Suggested post dates, from the event on {formatDate(event.startDate)}</p>

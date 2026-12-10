@@ -20,6 +20,9 @@ var (
 	GrowthStatuses = []string{"backlog", "draft", "quality_check", "scheduled", "posted", "canceled"}
 	growthTypes    = []string{"event_post", "partnership_post", "job_post", "content", "project", "other_project"}
 	channels       = []string{"LinkedIn", "Instagram", "Facebook", "TikTok", "Newsletter", "Website"}
+	// How a recurring task repeats from its post date (docs/adr/0018): every week, or on the same weekday of
+	// every month (the first Friday).
+	repeatsEvery = []string{"weekly", "monthly"}
 )
 
 type GrowthTask struct {
@@ -33,6 +36,9 @@ type GrowthTask struct {
 	Channels   []string `gorm:"serializer:json"`
 	Status     string   `gorm:"default:backlog"`
 	Notes      string
+	// A recurring task (docs/adr/0018): "weekly" or "monthly" from its post date, less the dates skipped.
+	Repeats      *string
+	SkippedDates []Date `gorm:"serializer:json"`
 	// The business deal that made it (docs/adr/0013); nil for a task added on the board.
 	SourceDealID    *string
 	SourceDeal      *Deal     `gorm:"foreignKey:SourceDealID"`
@@ -51,6 +57,8 @@ type GrowthTaskView struct {
 	Channels        []string    `json:"channels"`
 	Status          string      `json:"status"`
 	Notes           string      `json:"notes"`
+	Repeats         *string     `json:"repeats"`
+	SkippedDates    []Date      `json:"skippedDates"`
 	SourceDeal      *DealRef    `json:"sourceDeal"`
 	StatusChangedAt string      `json:"statusChangedAt"`
 	CreatedAt       string      `json:"createdAt"`
@@ -66,11 +74,16 @@ func viewOfGrowthTask(t GrowthTask) GrowthTaskView {
 		Channels:        t.Channels,
 		Status:          t.Status,
 		Notes:           t.Notes,
+		Repeats:         t.Repeats,
+		SkippedDates:    t.SkippedDates,
 		StatusChangedAt: t.StatusChangedAt.UTC().Format(time.RFC3339),
 		CreatedAt:       t.CreatedAt.UTC().Format(time.RFC3339),
 	}
 	if v.Channels == nil {
 		v.Channels = []string{}
+	}
+	if v.SkippedDates == nil {
+		v.SkippedDates = []Date{}
 	}
 	if t.Assignee != nil {
 		a := viewOfMember(*t.Assignee)
@@ -190,7 +203,7 @@ func (s *Store) CreateGrowthTask(ctx context.Context, cols map[string]any) (Grow
 			return err
 		}
 		cols["id"] = id
-		if err := tx.Model(&GrowthTask{}).Create(cols).Error; err != nil {
+		if err := repeatsNeedAPostDate(tx.Model(&GrowthTask{}).Create(cols).Error); err != nil {
 			return err
 		}
 		status, _ := cols["status"].(string)
@@ -235,8 +248,8 @@ func (s *Store) UpdateGrowthTask(ctx context.Context, id string, cols map[string
 			cols["status_changed_at"] = gorm.Expr("CASE WHEN status = ? THEN status_changed_at ELSE ? END", status, now)
 		}
 		res := tx.Model(&GrowthTask{}).Where("id = ?", id).Updates(cols)
-		if res.Error != nil {
-			return res.Error
+		if err := repeatsNeedAPostDate(res.Error); err != nil {
+			return err
 		}
 		if res.RowsAffected == 0 {
 			return ErrGrowthTaskNotFound
@@ -264,6 +277,14 @@ func (s *Store) DeleteGrowthTask(ctx context.Context, id string) error {
 	return res.Error
 }
 
+// repeatsNeedAPostDate explains Postgres refusing a recurring task without a post date to repeat from.
+func repeatsNeedAPostDate(err error) error {
+	if violated(err) == "growth_tasks_repeats_from_post_date" {
+		return invalid("a recurring task needs a post date to repeat from")
+	}
+	return err
+}
+
 func getGrowthTask(tx *gorm.DB, id string) (GrowthTaskView, error) {
 	var t GrowthTask
 	if err := tx.Preload("Assignee").Preload("SourceDeal.Company").Where("id = ?", id).Take(&t).Error; errors.Is(err, gorm.ErrRecordNotFound) {
@@ -275,7 +296,7 @@ func getGrowthTask(tx *gorm.DB, id string) (GrowthTaskView, error) {
 }
 
 // ParseGrowthTask reads a new task or a PATCH to one: the fields given, as columns. null clears the
-// assignee and the post date.
+// assignee, the post date and repeats.
 func ParseGrowthTask(body []byte) (map[string]any, error) {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(body, &raw); err != nil {
@@ -333,6 +354,34 @@ func ParseGrowthTask(body []byte) (map[string]any, error) {
 				return nil, invalid("assigneeId must be a team member's id, or null")
 			}
 			cols["assignee_id"] = id
+		case "repeats":
+			if string(value) == "null" {
+				cols["repeats"] = nil
+				continue
+			}
+			s, err := oneOf(field, value, repeatsEvery)
+			if err != nil {
+				return nil, err
+			}
+			cols["repeats"] = s
+		case "skippedDates":
+			var list []string
+			if string(value) == "null" || json.Unmarshal(value, &list) != nil {
+				return nil, invalid("skippedDates must be a list of dates (YYYY-MM-DD)")
+			}
+			skipped := []Date{}
+			for _, s := range list {
+				d, err := ParseDate(s)
+				if err != nil {
+					return nil, invalid("skippedDates: %v", err)
+				}
+				if !slices.Contains(skipped, d) {
+					skipped = append(skipped, d)
+				}
+			}
+			slices.Sort(skipped)
+			encoded, _ := json.Marshal(skipped)
+			cols["skipped_dates"] = string(encoded)
 		case "channels":
 			var list []string
 			if string(value) == "null" || json.Unmarshal(value, &list) != nil {

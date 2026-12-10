@@ -605,6 +605,7 @@ export default function App() {
                   <CalendarPage
                     deals={all}
                     tasks={growthTasks}
+                    onTasks={setGrowthTasks}
                     workspace={workspace}
                     meId={user?.memberId}
                     onSelect={openDeal}

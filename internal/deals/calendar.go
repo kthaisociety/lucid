@@ -5,7 +5,9 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 
@@ -16,11 +18,13 @@ import (
 var ErrNoSuchFeed = errors.New("no such calendar feed")
 
 // CalendarEntry is one day or span on a member's calendar feed (docs/adr/0017): all-day, from Start to End
-// (inclusive).
+// (inclusive). A recurring task's (docs/adr/0018) repeats by RRule, an iCalendar rule, less the dates in Except.
 type CalendarEntry struct {
 	UID        string
 	Start, End Date
 	Summary    string
+	RRule      string
+	Except     []Date
 }
 
 // CalendarToken is the signed-in member's calendar feed token, or "" if they have none yet.
@@ -96,7 +100,7 @@ func (s *Store) CalendarFeed(ctx context.Context, token string) (name string, en
 			if d.EndDate != nil && *d.EndDate > end {
 				end = *d.EndDate
 			}
-			entries = append(entries, CalendarEntry{"event-" + d.ID, *d.StartDate, end, company + " · " + what})
+			entries = append(entries, CalendarEntry{UID: "event-" + d.ID, Start: *d.StartDate, End: end, Summary: company + " · " + what})
 		}
 		if growth {
 			continue
@@ -106,10 +110,10 @@ func (s *Store) CalendarFeed(ctx context.Context, token string) (name string, en
 			if d.NextStep != "" {
 				summary += ": " + d.NextStep
 			}
-			entries = append(entries, CalendarEntry{"next-step-" + d.ID, *d.NextStepDue, *d.NextStepDue, summary})
+			entries = append(entries, CalendarEntry{UID: "next-step-" + d.ID, Start: *d.NextStepDue, End: *d.NextStepDue, Summary: summary})
 		}
 		if d.InvoiceDue != nil && (d.InvoiceStatus == nil || (*d.InvoiceStatus != "paid" && *d.InvoiceStatus != "cancelled")) {
-			entries = append(entries, CalendarEntry{"invoice-" + d.ID, *d.InvoiceDue, *d.InvoiceDue, "Invoice due: " + company})
+			entries = append(entries, CalendarEntry{UID: "invoice-" + d.ID, Start: *d.InvoiceDue, End: *d.InvoiceDue, Summary: "Invoice due: " + company})
 		}
 	}
 	if !growth {
@@ -127,7 +131,25 @@ func (s *Store) CalendarFeed(ctx context.Context, token string) (name string, en
 		} else if len(t.Channels) > 0 {
 			summary += " (" + strings.Join(t.Channels, ", ") + ")"
 		}
-		entries = append(entries, CalendarEntry{"growth-task-" + t.ID, *t.PostDate, *t.PostDate, summary})
+		e := CalendarEntry{UID: "growth-task-" + t.ID, Start: *t.PostDate, End: *t.PostDate, Summary: summary}
+		if t.Repeats != nil {
+			e.RRule, e.Except = rrule(*t.Repeats, *t.PostDate), t.SkippedDates
+		}
+		entries = append(entries, e)
 	}
 	return "Lucid · Growth", entries, nil
+}
+
+// rrule is a recurring task's iCalendar rule (docs/adr/0018): every week, or on the same weekday of every month
+// as its post date, where a fifth one (the 29th to the 31st) means the last.
+func rrule(repeats string, start Date) string {
+	if repeats == "weekly" {
+		return "FREQ=WEEKLY"
+	}
+	d, _ := time.Parse(time.DateOnly, string(start))
+	nth := (d.Day()-1)/7 + 1
+	if nth == 5 {
+		nth = -1
+	}
+	return fmt.Sprintf("FREQ=MONTHLY;BYDAY=%d%s", nth, strings.ToUpper(d.Weekday().String()[:2]))
 }

@@ -1,16 +1,19 @@
-import { useState } from 'react'
-import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
+import { useState, type DragEvent } from 'react'
+import { AlertTriangle, CalendarPlus, ChevronLeft, ChevronRight, Repeat } from 'lucide-react'
+import { updateGrowthTask } from '../../api'
 import { today, type Deal, type Team } from '../../data/deals'
-import { isPost, tasksByDay, type GrowthTask } from '../../data/growth'
+import { isPost, onLinkedIn, repeatLabel, tasksByDay, type GrowthTask } from '../../data/growth'
 import { addDays, entriesByDay, type CalendarKind } from '../../data/views'
 import { chip } from '../chip'
 import CalendarFeedDialog from '../dialogs/CalendarFeedDialog'
-import { formatDate } from '../../format'
+import { formatDate, messageOf } from '../../format'
 import { PageTitle } from './common'
+import { TASK_DRAG_TYPE } from './GrowthPage'
 
 type Props = {
   deals: Deal[] // every semester's
   tasks: GrowthTask[] // the growth board's, every semester's
+  onTasks: (change: (tasks: GrowthTask[]) => GrowthTask[]) => void // a task dragged to another day (docs/adr/0018)
   // The workspace's own entries show: the deal log's, or the growth team's posts, with confirmed events to plan
   // around; "Both teams" shows both (docs/adr/0014, 0016).
   workspace: Team
@@ -33,12 +36,14 @@ const styleOf = (kind: CalendarKind) => kinds.find((k) => k.kind === kind)!.styl
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, onSelectTask }: Props) {
+export default function CalendarPage({ deals, tasks, onTasks, workspace, meId, onSelect, onSelectTask }: Props) {
   const todayDate = today()
   const [month, setMonth] = useState(todayDate.slice(0, 7)) // YYYY-MM
   const [onMe, setOnMe] = useState(false)
   const [both, setBoth] = useState(false)
   const [subscribing, setSubscribing] = useState(false)
+  const [overDay, setOverDay] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const showDeals = workspace === 'business' || both
   const showPosts = workspace === 'growth' || both
   const shownKinds = showDeals ? kinds : kinds.filter((k) => k.kind === 'event')
@@ -49,7 +54,6 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
       ? deals.filter((d) => d.owner?.id === meId || d.support.some((p) => p.id === meId))
       : deals
   const days = entriesByDay(shown)
-  const dayTasks = tasksByDay(!showPosts ? [] : onMe ? tasks.filter((t) => t.assignee?.id === meId) : tasks)
 
   const first = `${month}-01`
   const offset = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7 // Monday first
@@ -57,6 +61,25 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
   const prevMonth = addDays(first, -1).slice(0, 7)
   const daysInMonth = Number(addDays(`${nextMonth}-01`, -1).slice(8))
   const cells = Array.from({ length: Math.ceil((offset + daysInMonth) / 7) * 7 }, (_, i) => addDays(first, i - offset))
+  // From the day before the first cell, whose LinkedIn post the first day is checked against.
+  const dayTasks = tasksByDay(!showPosts ? [] : onMe ? tasks.filter((t) => t.assignee?.id === meId) : tasks, addDays(cells[0], -1), cells[cells.length - 1])
+  const linkedInOn = (day: string) => (dayTasks.get(day) ?? []).some(onLinkedIn)
+
+  // A task dragged to another day moves there at once; if the save fails it goes back, with the reason.
+  const put = (task: GrowthTask) => onTasks((ts) => ts.map((t) => (t.id === task.id ? task : t)))
+  const moveTask = (id: string, day: string) => {
+    const task = tasks.find((t) => t.id === id)
+    if (!task || task.postDate === day) return
+    setError(null)
+    put({ ...task, postDate: day })
+    updateGrowthTask(task.id, { postDate: day })
+      .then(put)
+      .catch((err: unknown) => {
+        put(task)
+        setError(`Couldn't move ${task.title}: ${messageOf(err)}`)
+      })
+  }
+  const carries = (e: DragEvent) => e.dataTransfer.types.includes(TASK_DRAG_TYPE)
   const title = new Date(`${first}T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
 
   return (
@@ -67,7 +90,7 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
           both
             ? 'Both teams: events, next steps and invoices due, and the growth team’s posts.'
             : workspace === 'growth'
-              ? 'The growth team’s posts by post date, other projects’ deadlines, and confirmed events. Two posts on one day are flagged.'
+              ? 'The growth team’s posts by post date, other projects’ deadlines, and confirmed events. Two posts on one day, and LinkedIn posts on days running, are flagged. Drag a post to another day to move it.'
               : 'Events, next steps and invoices due, for every semester.'
         }
       />
@@ -108,6 +131,11 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
         </span>
       </div>
 
+      {error && (
+        <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {error}
+        </p>
+      )}
       <div className="overflow-x-auto">
         <div aria-label={title} className="grid min-w-[640px] grid-cols-7 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-200">
           {weekdays.map((d) => (
@@ -123,9 +151,23 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
               <section
                 key={day}
                 aria-label={formatDate(day)}
-                className={`min-h-24 bg-surface p-1.5 ${inMonth ? '' : 'opacity-50'}`}
+                onDragOver={(e) => {
+                  if (!carries(e)) return
+                  e.preventDefault()
+                  setOverDay(day)
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverDay(null)
+                }}
+                onDrop={(e) => {
+                  setOverDay(null)
+                  if (!carries(e)) return
+                  e.preventDefault()
+                  moveTask(e.dataTransfer.getData(TASK_DRAG_TYPE), day)
+                }}
+                className={`min-h-24 p-1.5 ${overDay === day ? 'bg-indigo-50 ring-2 ring-indigo-200 ring-inset' : 'bg-surface'} ${inMonth ? '' : 'opacity-50'}`}
               >
-                <div className="mb-1 flex items-center justify-between gap-1">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                   <p className={`text-[11px] font-semibold ${day === todayDate ? 'inline-block rounded-full bg-indigo-600 px-1.5 text-white' : 'text-gray-500'}`}>
                     {Number(day.slice(8))}
                   </p>
@@ -133,6 +175,12 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
                   {dayPosts.length > 1 && (
                     <span role="note" title={`${dayPosts.length} posts on one day`} className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-700">
                       <AlertTriangle size={11} aria-hidden /> {dayPosts.length} posts
+                    </span>
+                  )}
+                  {/* LinkedIn posts want a day between them (docs/adr/0018). */}
+                  {linkedInOn(day) && linkedInOn(addDays(day, -1)) && (
+                    <span role="note" title="A LinkedIn post the day before too: the team aims for a day between them" className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-700">
+                      <AlertTriangle size={11} aria-hidden /> LinkedIn
                     </span>
                   )}
                 </div>
@@ -154,13 +202,20 @@ export default function CalendarPage({ deals, tasks, workspace, meId, onSelect, 
                       <button
                         type="button"
                         onClick={() => onSelectTask(task.id)}
+                        // A recurring task's dates are its rule's: it's skipped or changed on its card instead.
+                        draggable={!task.repeats}
+                        onDragStart={(e) => {
+                          e.dataTransfer.setData(TASK_DRAG_TYPE, task.id)
+                          e.dataTransfer.effectAllowed = 'move'
+                        }}
                         title={
-                          isPost(task)
+                          (isPost(task)
                             ? `${task.title}: post${task.channels.length ? ` on ${task.channels.join(', ')}` : ''}`
-                            : `${task.title}: estimated deadline`
+                            : `${task.title}: estimated deadline`) + (task.repeats ? ` (${repeatLabel(task.repeats, task.postDate)})` : '')
                         }
-                        className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] font-medium ${isPost(task) ? postStyle : deadlineStyle}`}
+                        className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-[11px] font-medium ${task.repeats ? '' : 'cursor-grab'} ${isPost(task) ? postStyle : deadlineStyle}`}
                       >
+                        {task.repeats && <Repeat size={10} aria-hidden className="mr-0.5 inline" />}
                         {task.title}
                         {task.channels.length > 0 && <span className="font-normal opacity-75"> · {task.channels.join(', ')}</span>}
                       </button>
