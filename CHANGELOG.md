@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/kthaisociety/lucid/compare/v1.3.0...v1.4.0) (2026-12-10)
+
+
+### Features
+
+* a Contracts page, listing signed deals and MoUs by when they end ([#48](https://github.com/kthaisociety/lucid/issues/48)) ([8d90239](https://github.com/kthaisociety/lucid/commit/8d902397f6a972ede8c85ecdfd247f2fc19d7eb0))
+
 ## [1.3.0](https://github.com/kthaisociety/lucid/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
