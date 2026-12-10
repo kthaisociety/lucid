@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Deal } from '../../data/deals'
 import type { GrowthTask } from '../../data/growth'
@@ -165,4 +165,18 @@ test('an other project has an estimated deadline instead of a post date, and no 
   const card = await within(screen.getByRole('region', { name: 'Backlog' })).findByRole('button', { name: /Post report automation/ })
   expect(card).toHaveTextContent('Other project · deadline')
   expect(posted[0]).toMatchObject({ taskType: 'other_project', postDate: '2026-12-11', channels: [] })
+})
+
+test('a task on hold has its post date cleared, and keeps the rest', async () => {
+  const posted = stubFetch()
+  render(<Board initial={[task({ title: 'Twiga Field Studies Push', postDate: '2026-12-15', status: 'draft' })]} />)
+  fireEvent.click(screen.getByRole('button', { name: /Twiga Field Studies Push/ }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Edit task' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Clear post date' }))
+  expect(within(dialog).getByLabelText('Post date')).toHaveValue('')
+  expect(within(dialog).queryByRole('button', { name: 'Clear post date' })).toBeNull()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+  await waitFor(() => expect(posted[0]).toMatchObject({ title: 'Twiga Field Studies Push', status: 'draft', postDate: null }))
 })
