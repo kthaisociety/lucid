@@ -132,6 +132,9 @@ export function stubApi(
     }
     if (method === 'GET' && path === '/api/members') return json(withGmail(api.members))
     if (method === 'GET' && path === '/api/growth/tasks') return json(api.growthTasks)
+    const growthTask = path.match(/^\/api\/growth\/tasks\/([^/]+)$/)
+    const task = growthTask && api.growthTasks.find((t) => t.id === growthTask[1])
+    if (method === 'PATCH' && task) return json(Object.assign(task, body))
     if (method === 'DELETE' && path === '/api/fathom') {
       fathom = 'not-connected'
       return new Response(null, { status: 204 })
@@ -337,6 +340,8 @@ export function stubApi(
           channels: [],
           status: 'backlog',
           notes: '',
+          repeats: null,
+          skippedDates: [],
           sourceDeal: { id: deal.id, company: deal.company },
           statusChangedAt: new Date().toISOString(),
           createdAt: new Date().toISOString(),

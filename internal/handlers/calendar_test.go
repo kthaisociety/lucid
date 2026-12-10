@@ -45,6 +45,20 @@ func TestCalendarFeed(t *testing.T) {
 	assert.Contains(t, feed, "X-WR-CALNAME:Lucid · Growth\r\n")
 	assert.Contains(t, feed, "SUMMARY:Post: Hackathon teaser (LinkedIn\\, Instagram)\r\n")
 	assert.NotContains(t, feed, "Nordljus", "a lead isn't a confirmed event, and next steps are business's")
+
+	// Recurring tasks repeat in the phone's calendar, less the dates skipped (docs/adr/0018).
+	for _, body := range []string{
+		`{"semester":"HT 2026","title":"AI Top reads","taskType":"content","postDate":"2026-12-06","repeats":"weekly","skippedDates":["2026-12-27","2027-01-03"]}`,
+		`{"semester":"VT 2027","title":"Monthly recap","taskType":"content","postDate":"2027-01-01","repeats":"monthly"}`,
+		`{"semester":"VT 2027","title":"Month in AI","taskType":"content","postDate":"2027-01-29","repeats":"monthly"}`,
+	} {
+		w = send(r, http.MethodPost, "/api/growth/tasks", body)
+		require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	}
+	feed = get(r, "/api/calendar/"+token+".ics").Body.String()
+	assert.Contains(t, feed, "DTSTART;VALUE=DATE:20261206\r\nDTEND;VALUE=DATE:20261207\r\nRRULE:FREQ=WEEKLY\r\nEXDATE;VALUE=DATE:20261227,20270103\r\nSUMMARY:Post: AI Top reads\r\n")
+	assert.Contains(t, feed, "RRULE:FREQ=MONTHLY;BYDAY=1FR\r\nSUMMARY:Post: Monthly recap\r\n", "the first Friday")
+	assert.Contains(t, feed, "RRULE:FREQ=MONTHLY;BYDAY=-1FR\r\nSUMMARY:Post: Month in AI\r\n", "a fifth Friday is the last")
 	require.Equal(t, http.StatusOK, send(r, http.MethodPatch, "/api/deals/"+deal.ID, `{"status":"agreement"}`).Code)
 	feed = get(r, "/api/calendar/"+token+".ics").Body.String()
 	assert.Contains(t, feed, "SUMMARY:Nordljus AB · Hackathon\r\n")

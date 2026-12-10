@@ -16,6 +16,10 @@ Words as this project uses them.
   an estimated deadline instead ([ADR 0016](docs/adr/0016-other-projects-and-events-on-the-growth-calendar.md)).
   Backlog → Draft → Quality check → Scheduled → Posted, or Canceled. A task with the same status for 7 days
   has **no movement**.
+- **Recurring task**: a growth task that repeats from its post date, every week or on the same weekday each
+  month (the first Friday), less its **skipped dates**. It stays put on the board and shows on the calendar on
+  each date. It is never overdue or without movement
+  ([ADR 0018](docs/adr/0018-recurring-growth-tasks-and-moving-posts-on-the-calendar.md)).
 - **Involves Growth**: a deal the growth team posts about. When it reaches Agreement it makes a card in the
   growth board's Backlog, linked to the deal; events and job posts involve growth unless unticked, MoUs
   never ([ADR 0013](docs/adr/0013-deals-make-growth-cards.md)).

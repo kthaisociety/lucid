@@ -1,6 +1,7 @@
 // The growth team's board (docs/adr/0012): its tasks, shaped as the API returns them
 // (internal/deals/growth.go).
 import type { Person } from './deals'
+import { addDays } from './views'
 
 export type GrowthStatus = 'backlog' | 'draft' | 'quality_check' | 'scheduled' | 'posted' | 'canceled'
 
@@ -42,6 +43,8 @@ export type GrowthTask = {
   channels: Channel[]
   status: GrowthStatus
   notes: string
+  repeats: Repeats | null // a recurring task, from its post date (docs/adr/0018)
+  skippedDates: string[] // the dates a recurring task skips
   sourceDeal: { id: string; company: string } | null // the business deal that made it (docs/adr/0013)
   statusChangedAt: string
   createdAt: string
@@ -49,14 +52,17 @@ export type GrowthTask = {
 
 // What a new task or an edit sends; the API rejects any other field.
 export type GrowthTaskInput = Partial<
-  Pick<GrowthTask, 'title' | 'taskType' | 'semester' | 'postDate' | 'channels' | 'status' | 'notes'> & { assigneeId: string | null }
+  Pick<GrowthTask, 'title' | 'taskType' | 'semester' | 'postDate' | 'channels' | 'status' | 'notes' | 'repeats' | 'skippedDates'> & {
+    assigneeId: string | null
+  }
 >
 
 export const typeLabel = (type: GrowthTaskType) => GROWTH_TASK_TYPES.find((t) => t.id === type)?.label ?? type
 
-// Open tasks past their post date are overdue, as in the weekly reminder.
+// Open tasks past their post date are overdue, as in the weekly reminder. A recurring task never is: its
+// dates come round while it stays put (docs/adr/0018).
 export const isOverdue = (task: GrowthTask, today: string) =>
-  task.postDate !== null && task.postDate < today && task.status !== 'posted' && task.status !== 'canceled'
+  !task.repeats && task.postDate !== null && task.postDate < today && task.status !== 'posted' && task.status !== 'canceled'
 
 const DAY = 24 * 60 * 60 * 1000
 // A task with the same status this long has no movement, as in the weekly reminder.
@@ -64,7 +70,7 @@ const STALE_DAYS = 7
 
 const isOpenTask = (t: GrowthTask) => t.status !== 'posted' && t.status !== 'canceled'
 export const hasNoMovement = (t: GrowthTask, now = Date.now()) =>
-  isOpenTask(t) && now - new Date(t.statusChangedAt).getTime() >= STALE_DAYS * DAY
+  !t.repeats && isOpenTask(t) && now - new Date(t.statusChangedAt).getTime() >= STALE_DAYS * DAY
 
 export type GrowthReport = {
   open: number
@@ -96,14 +102,63 @@ export function growthReportFor(tasks: GrowthTask[], today: string, now = Date.n
   }
 }
 
-// Tasks on the calendar by their date, canceled ones left out (docs/adr/0014): posts, and other projects'
-// deadlines.
-export function tasksByDay(tasks: GrowthTask[]): Map<string, GrowthTask[]> {
+// How a recurring task repeats from its post date (docs/adr/0018): every week, or on the same weekday of every
+// month, where a fifth one (the 29th to the 31st) means the last. As the calendar feed's rule.
+export type Repeats = 'weekly' | 'monthly'
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const weekdayOf = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay()
+const nthOf = (iso: string) => Math.ceil(Number(iso.slice(8)) / 7) // 1 to 5, 5 being the last
+
+export function repeatLabel(repeats: Repeats, start: string | null): string {
+  if (!start) return repeats === 'weekly' ? 'Every week' : 'Every month, on the same weekday'
+  const day = WEEKDAYS[weekdayOf(start)]
+  return repeats === 'weekly' ? `Every ${day}` : `${['First', 'Second', 'Third', 'Fourth', 'Last'][nthOf(start) - 1]} ${day} of each month`
+}
+
+// The dates from `from` to `to` (inclusive) a task falls on: its post date, or each time a recurring task comes
+// round, skipped dates included.
+export function occurrences(task: Pick<GrowthTask, 'postDate' | 'repeats'>, from: string, to: string): string[] {
+  const start = task.postDate
+  if (!start || start > to) return []
+  if (!task.repeats) return start >= from ? [start] : []
+  const dates: string[] = []
+  if (task.repeats === 'weekly') {
+    const weeksIn = Math.max(0, Math.ceil((Date.parse(from) - Date.parse(start)) / (7 * DAY)))
+    for (let d = addDays(start, 7 * weeksIn); d <= to; d = addDays(d, 7)) dates.push(d)
+    return dates
+  }
+  const weekday = weekdayOf(start)
+  const nth = nthOf(start)
+  for (let month = `${(start > from ? start : from).slice(0, 7)}-01`; month <= to; month = `${addDays(month, 32).slice(0, 7)}-01`) {
+    const first = addDays(month, (weekday - weekdayOf(month) + 7) % 7)
+    const fifth = addDays(first, 28)
+    const d = nth < 5 ? addDays(first, 7 * (nth - 1)) : fifth.startsWith(month.slice(0, 7)) ? fifth : addDays(first, 21)
+    if (d >= start && d >= from && d <= to) dates.push(d)
+  }
+  return dates
+}
+
+// Tasks on the calendar from `from` to `to` by their dates, canceled ones and skipped dates left out (docs/adr/0014,
+// 0018): posts, and other projects' deadlines.
+export function tasksByDay(tasks: GrowthTask[], from: string, to: string): Map<string, GrowthTask[]> {
   const days = new Map<string, GrowthTask[]>()
   for (const t of tasks) {
-    if (t.postDate && t.status !== 'canceled') days.set(t.postDate, [...(days.get(t.postDate) ?? []), t])
+    if (t.status === 'canceled') continue
+    for (const d of occurrences(t, from, to)) {
+      if (!t.skippedDates.includes(d)) days.set(d, [...(days.get(d) ?? []), t])
+    }
   }
   return days
+}
+
+export const onLinkedIn = (t: GrowthTask) => isPost(t) && t.channels.includes('LinkedIn')
+
+// LinkedIn posts want a day between them (docs/adr/0018): the other LinkedIn posts the day before, on or after
+// a date. A warning, never a block.
+export function linkedInNeighbours(tasks: GrowthTask[], date: string, exceptId?: string): { date: string; task: GrowthTask }[] {
+  const days = tasksByDay(tasks.filter((t) => t.id !== exceptId && onLinkedIn(t)), addDays(date, -1), addDays(date, 1))
+  return [...days].sort(([a], [b]) => a.localeCompare(b)).flatMap(([day, ts]) => ts.map((task) => ({ date: day, task })))
 }
 
 // Post dates to suggest for an event (docs/adr/0014): the announcement three weeks before, a reminder one
