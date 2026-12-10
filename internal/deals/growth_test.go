@@ -72,6 +72,29 @@ func TestGrowthTaskValidation(t *testing.T) {
 	validationError(t, err)
 }
 
+func TestRecurringGrowthTasks(t *testing.T) {
+	s := newStore(t)
+	ctx := context.Background()
+	task, err := s.CreateGrowthTask(ctx, parseTask(t, `{"semester":"HT 2026","title":"AI Top reads","taskType":"content","postDate":"2026-12-06","repeats":"weekly","skippedDates":["2027-01-03","2026-12-27","2027-01-03"]}`))
+	require.NoError(t, err)
+	assert.Equal(t, "weekly", *task.Repeats)
+	assert.Equal(t, []deals.Date{"2026-12-27", "2027-01-03"}, task.SkippedDates, "sorted, once each")
+
+	_, err = s.UpdateGrowthTask(ctx, task.ID, parseTask(t, `{"postDate":null}`))
+	validationError(t, err) // nothing to repeat from
+	_, err = s.CreateGrowthTask(ctx, parseTask(t, `{"semester":"HT 2026","title":"Undated","taskType":"content","repeats":"monthly"}`))
+	validationError(t, err)
+	for _, body := range []string{`{"repeats":"daily"}`, `{"skippedDates":["soon"]}`, `{"skippedDates":null}`} {
+		_, err := deals.ParseGrowthTask([]byte(body))
+		validationError(t, err)
+	}
+
+	once, err := s.UpdateGrowthTask(ctx, task.ID, parseTask(t, `{"repeats":null,"skippedDates":[]}`))
+	require.NoError(t, err)
+	assert.Nil(t, once.Repeats)
+	assert.Empty(t, once.SkippedDates)
+}
+
 func TestRemovingAMemberUnassignsTheirGrowthTasks(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
