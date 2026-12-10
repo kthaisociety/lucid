@@ -43,6 +43,7 @@ import { missionPassed, wasted } from './vice'
 import ViceMoments from './components/ViceMoments'
 import CompaniesPage, { type CompanyActions } from './components/pages/CompaniesPage'
 import ContactsPage, { type ContactActions } from './components/pages/ContactsPage'
+import ContractsPage from './components/pages/ContractsPage'
 import MyPage from './components/pages/MyPage'
 import CalendarPage from './components/pages/CalendarPage'
 import GrowthPage from './components/pages/GrowthPage'
@@ -619,6 +620,7 @@ export default function App() {
               />
               <Route path="companies" element={<CompaniesPage companies={companies} contacts={contacts} deals={all} query={query} onSelect={openDeal} actions={companyActions} contactActions={contactActions} />} />
               <Route path="contacts" element={<ContactsPage companies={companies} contacts={contacts} deals={all} query={query} onSelect={openDeal} actions={contactActions} />} />
+              <Route path="contracts" element={<ContractsPage deals={all} query={query} onSelect={openDeal} />} />
               <Route
                 path="reports"
                 element={

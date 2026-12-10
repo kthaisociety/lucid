@@ -3,6 +3,7 @@
 import {
   DEAL_TYPES,
   STATUSES,
+  calendarDaysBetween,
   compareSemesters,
   isConfirmed,
   DAY,
@@ -86,6 +87,18 @@ export function contactsFrom(contacts: Contact[], companies: Company[], deals: D
       }
     })
     .sort((a, b) => (a.contact.name || a.contact.email).localeCompare(b.contact.name || b.contact.email))
+}
+
+// A contract: a signed deal, MoUs included, from any semester (docs/adr/0018). It ends on the deal's end
+// date; `daysLeft` is below 0 once that has passed, and null without an end date (a start date alone isn't one).
+export type ContractRow = { deal: Deal; daysLeft: number | null }
+
+// Soonest to end first; those without an end date last.
+export function contractsFrom(deals: Deal[], now = new Date()): ContractRow[] {
+  return deals
+    .filter((d) => d.status === 'signed')
+    .sort((a, b) => (a.endDate ?? '9999-12-31').localeCompare(b.endDate ?? '9999-12-31'))
+    .map((deal) => ({ deal, daysLeft: deal.endDate === null ? null : calendarDaysBetween(today(now), deal.endDate) }))
 }
 
 // `owns` splits a member's bar into the deals they own and the rest, which they support.

@@ -35,6 +35,9 @@ Words as this project uses them.
 - **Status**: where a deal is: Lead → Discussing → Agreement → Signed → Finished, or Canceled (it ended
   without agreement; a deal entered by mistake is deleted instead, ADR 0010). The board
   has one column per status.
+- **Contract**: a signed deal, of any type including MoU, from any semester. The **Contracts** page lists
+  them across semesters, soonest to end first, and flags those ending or ended
+  ([ADR 0018](docs/adr/0018-contracts-page.md)).
 - **Semester**: HT (autumn) or VT (spring) plus the year, e.g. "HT 2026". The app shows one semester at a
   time.
 - **Company**: an organisation the team works with. It has deals and contacts, and its name is unique.

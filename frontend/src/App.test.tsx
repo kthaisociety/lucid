@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
-import { today } from './data/deals'
+import { DAY, today } from './data/deals'
 import { formatDate } from './format'
 import { stubApi, type FakeApi } from './test/fakeApi'
 import { devMember, earlierSemester, lastSemester, thisSemester } from './test/fixtures'
@@ -530,6 +530,35 @@ test('Contacts lists the people from deals, with their email', async () => {
 
   fireEvent.click(lina)
   expect(screen.getByRole('dialog', { name: 'Granit Consulting' })).toBeInTheDocument()
+})
+
+test('Contracts lists signed deals from every semester, soonest to end first, and opens one', async () => {
+  const signed = api.deals.find((d) => d.company === 'Granit Consulting' && d.status === 'signed')!
+  const inDays = (n: number) => today(new Date(Date.now() + n * DAY))
+  const companyId = (name: string) => api.companies.find((c) => c.name === name)!.id
+  signed.startDate = inDays(-5) // a start date alone isn't an end date: never "Ended"
+  signed.endDate = null
+  api.deals.push(
+    { ...structuredClone(signed), id: 'd-mou', company: 'Kista Quantum', companyId: companyId('Kista Quantum'), contact: null, dealType: 'MoU', semester: lastSemester, startDate: inDays(-200), endDate: inDays(10), links: {} },
+    { ...structuredClone(signed), id: 'd-polar', company: 'Polar Systems', companyId: companyId('Polar Systems'), contact: null, dealType: 'Partnership', semester: earlierSemester, startDate: inDays(-400), endDate: inDays(-3), links: { contract: 'https://drive.example.com/polar' } },
+  )
+  renderAt('/contracts')
+
+  const mou = (await screen.findByRole('button', { name: 'Kista Quantum' })).closest('tr')!
+  expect(mou).toHaveTextContent('MoU')
+  expect(mou).toHaveTextContent('In 10 days')
+  expect(mou).toHaveTextContent('No link')
+  const ended = screen.getByRole('button', { name: 'Polar Systems' }).closest('tr')!
+  expect(ended).toHaveTextContent('Ended 3 days ago')
+  expect(ended.compareDocumentPosition(mou) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const startOnly = screen.getByRole('button', { name: 'Granit Consulting' }).closest('tr')!
+  expect(mou.compareDocumentPosition(startOnly) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(startOnly).getByText('No end date').className).not.toMatch(/red|amber/)
+  expect(screen.getByRole('link', { name: 'Open Granit Consulting’s contract' })).toHaveAttribute('href', 'https://drive.example.com/granit-contract')
+  expect(within(screen.getByRole('main')).queryByText('Kvarnholmen AI')).not.toBeInTheDocument() // only at Agreement
+
+  fireEvent.click(screen.getByRole('button', { name: 'Kista Quantum' }))
+  expect(within(screen.getByRole('dialog', { name: 'Kista Quantum' })).getByLabelText('Semester')).toHaveValue(lastSemester)
 })
 
 test('search filters companies and contacts', async () => {
