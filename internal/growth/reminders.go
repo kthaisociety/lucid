@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/mail"
+	"slices"
 	"strings"
 	"time"
 	_ "time/tzdata" // Stockholm's time, in an image without a zone database
@@ -74,10 +75,12 @@ func (r *Reminders) SendDue(ctx context.Context, now time.Time) error {
 	monday := time.Date(now.Year(), now.Month(), now.Day()-daysSinceMonday, 0, 0, 0, 0, stockholm)
 	db := r.db.WithContext(ctx)
 
-	var members []deals.Member
-	if err := db.Where("team = 'growth'").Order("email").Find(&members).Error; err != nil {
+	var everyone []deals.Member
+	if err := db.Order("email").Find(&everyone).Error; err != nil {
 		return err
 	}
+	// The growth team, but for those who turned the emails off, and anyone else who turned them on (docs/adr/0020).
+	members := slices.DeleteFunc(everyone, func(m deals.Member) bool { return !m.GetsGrowthEmails() })
 	for _, w := range []weekly{reminder, summary} {
 		due := time.Date(monday.Year(), monday.Month(), monday.Day()+(int(w.day)+6)%7, w.hour, 0, 0, 0, stockholm)
 		if now.Before(due) || len(members) == 0 {

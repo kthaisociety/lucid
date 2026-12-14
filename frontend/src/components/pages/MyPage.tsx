@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { LogOut, Mail, Video, X } from 'lucide-react'
-import type { User } from '../../api'
+import type { EmailChoice, User } from '../../api'
 import { ROLES, nudgeFor, statusLabel, type Deal } from '../../data/deals'
 import { myStatsFor } from '../../data/views'
 import { formatSEK, messageOf, percent } from '../../format'
@@ -15,6 +15,7 @@ type Props = {
   semester: string
   onSelect: (id: string) => void
   onSaveTitle: (title: string) => Promise<void>
+  onSaveEmails: (choice: EmailChoice) => Promise<void>
   onSignOut: () => void
   onDisconnectGmail: () => void
   // How the last Connect Fathom ended (?fathom=), if it just did.
@@ -170,6 +171,46 @@ function DealLink({ deal, onSelect }: { deal: Deal; onSelect: (id: string) => vo
   )
 }
 
+const emailOptions: { key: keyof EmailChoice; label: string; hint: string }[] = [
+  { key: 'businessDigest', label: 'Business digest', hint: 'weekday mornings, when your deals wait on you' },
+  { key: 'growthEmails', label: 'Growth emails', hint: 'your cards on Mondays, and the board’s week on Fridays' },
+]
+
+// Which of Lucid's emails you get (docs/adr/0020): your team's until you turn them off, the other team's
+// once you turn them on. Each saves when ticked.
+function EmailChoices({ user, onSave }: { user: User; onSave: (choice: EmailChoice) => Promise<void> }) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const choose = (choice: EmailChoice) => {
+    setSaving(true)
+    setError(null)
+    onSave(choice)
+      .catch((err: unknown) => setError(`Couldn't save your emails: ${messageOf(err)}`))
+      .finally(() => setSaving(false))
+  }
+  return (
+    <fieldset disabled={saving} className="basis-full text-xs">
+      <legend className="font-semibold text-gray-700">Emails</legend>
+      <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+        {emailOptions.map((o) => (
+          <label key={o.key} className="flex items-center gap-1.5 text-gray-700">
+            <input type="checkbox" checked={!!user[o.key]} onChange={(e) => choose({ [o.key]: e.target.checked })} />
+            <span>
+              <span className="font-medium">{o.label}</span>
+              <span className="text-gray-500">: {o.hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="mt-1 text-red-600">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
 // The signed-in member's own page: who they are, their mailbox, and how their deals are going.
 export default function MyPage({
   user,
@@ -177,6 +218,7 @@ export default function MyPage({
   semester,
   onSelect,
   onSaveTitle,
+  onSaveEmails,
   onSignOut,
   onDisconnectGmail,
   fathomOutcome,
@@ -218,6 +260,7 @@ export default function MyPage({
           </div>
         )}
         {fathomOutcome && <FathomOutcome outcome={fathomOutcome} onDismiss={onDismissFathomOutcome} />}
+        {user.memberId && user.growthEmails !== undefined && <EmailChoices user={user} onSave={onSaveEmails} />}
       </section>
 
       {!stats ? (

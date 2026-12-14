@@ -22,6 +22,10 @@ export type User = {
   gmail?: 'off' | 'connected' | 'not-connected' | 'reconnect'
   // Their Fathom (docs/adr/0008): off where Connect Fathom isn't set up.
   fathom?: 'off' | 'connected' | 'not-connected'
+  // The emails they get (docs/adr/0020): their own team's until they turn them off, the other team's once
+  // they turn them on.
+  growthEmails?: boolean
+  businessDigest?: boolean
 }
 
 // Fired when the server answers 401: the session ended, so the app shows the sign-in page.
@@ -72,7 +76,8 @@ export const disconnectGmail = () => call<void>('DELETE', '/api/gmail')
 export const disconnectFathom = () => call<void>('DELETE', '/api/fathom')
 
 // Changes your own profile: your title. Your role is an admin's to give.
-export const updateMe = (patch: { title: string }) => call<Person>('PATCH', '/api/me', patch)
+export const updateMe = (patch: { title?: string } & EmailChoice) => call<Person>('PATCH', '/api/me', patch)
+export type EmailChoice = Pick<User, 'growthEmails' | 'businessDigest'>
 
 // Ends this browser's session (docs/adr/0004).
 export const signOut = () => call<void>('POST', '/auth/logout')

@@ -27,6 +27,11 @@ Words as this project uses them.
   overdue or without movement.
 - **Growth summary**: the email the growth team gets on Fridays: the week's status changes (milestones
   reached, moves, new cards) and what needs attention ([ADR 0015](docs/adr/0015-weekly-growth-summary.md)).
+- **Business digest**: the email a member gets on weekday mornings when deals they own wait on them: what
+  My page lists under "Waiting on you" ([ADR 0009](docs/adr/0009-notifications-by-email.md)).
+- **Email choices**: which of Lucid's emails a member gets, the growth emails (reminder and summary) and the
+  business digest, chosen on My page. Their own team's are on until they turn them off; the other team's
+  are off until they turn them on ([ADR 0020](docs/adr/0020-members-choose-their-emails.md)).
 - **User**: the person signed in.
 - **Sign-in**: with an @kthais.com Google account through OIDC, for people an admin has added to the team;
   it lasts 7 days per browser ([ADR 0004](docs/adr/0004-sign-in-with-oidc.md)).

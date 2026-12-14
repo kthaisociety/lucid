@@ -30,13 +30,28 @@ type Contact struct {
 }
 
 type Member struct {
-	ID        string `gorm:"type:uuid;default:gen_random_uuid()"`
-	Email     string
-	Name      string
-	Role      string `gorm:"default:member"`
-	Title     string // on the business team, e.g. "Partnerships Lead"; not a permission
-	Team      string `gorm:"default:business"` // business or growth (docs/adr/0012); not a permission
-	CreatedAt time.Time
+	ID    string `gorm:"type:uuid;default:gen_random_uuid()"`
+	Email string
+	Name  string
+	Role  string `gorm:"default:member"`
+	Title string // on the business team, e.g. "Partnerships Lead"; not a permission
+	Team  string `gorm:"default:business"` // business or growth (docs/adr/0012); not a permission
+	// The emails they chose to get or not (docs/adr/0020); nil is their team's default.
+	GrowthEmails   *bool
+	BusinessDigest *bool
+	CreatedAt      time.Time
+}
+
+// GetsGrowthEmails and GetsBusinessDigest say which of Lucid's emails a member gets (docs/adr/0020): what
+// they chose, or else their own team's.
+func (m Member) GetsGrowthEmails() bool   { return chosenOr(m.GrowthEmails, m.Team == "growth") }
+func (m Member) GetsBusinessDigest() bool { return chosenOr(m.BusinessDigest, m.Team == "business") }
+
+func chosenOr(chosen *bool, byDefault bool) bool {
+	if chosen != nil {
+		return *chosen
+	}
+	return byDefault
 }
 
 type Deal struct {
@@ -127,6 +142,9 @@ type MemberView struct {
 	Team  string `json:"team"`
 	// Whether they've connected their Gmail (docs/adr/0006); left out where Gmail is off.
 	GmailConnected *bool `json:"gmailConnected,omitempty"`
+	// The emails they get (docs/adr/0020): only for the signed-in member, about themselves.
+	GrowthEmails   *bool `json:"growthEmails,omitempty"`
+	BusinessDigest *bool `json:"businessDigest,omitempty"`
 	// Whether they've connected their Fathom (docs/adr/0008); left out where Connect Fathom is off.
 	FathomConnected *bool `json:"fathomConnected,omitempty"`
 }
@@ -204,6 +222,14 @@ func viewOfContact(c Contact) ContactView {
 
 func viewOfMember(m Member) MemberView {
 	return MemberView{ID: m.ID, Name: m.Name, Email: m.Email, Role: m.Role, Title: m.Title, Team: m.Team}
+}
+
+// viewOfMe is the signed-in member as they see themselves: with the emails they get (docs/adr/0020).
+func viewOfMe(m Member) MemberView {
+	v := viewOfMember(m)
+	growth, business := m.GetsGrowthEmails(), m.GetsBusinessDigest()
+	v.GrowthEmails, v.BusinessDigest = &growth, &business
+	return v
 }
 
 func viewOfActivity(a Activity) ActivityView {

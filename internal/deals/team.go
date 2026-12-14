@@ -2,6 +2,7 @@ package deals
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -35,7 +36,7 @@ func (s *Store) SignIn(ctx context.Context, u auth.User) (MemberView, error) {
 		m, err = s.memberFor(tx, u)
 		return err
 	})
-	return viewOfMember(m), err
+	return viewOfMe(m), err
 }
 
 // ErrNotOnTeam refuses a real sign-in by someone no admin has added (docs/adr/0004).
@@ -179,15 +180,38 @@ func (s *Store) UpdateMember(ctx context.Context, id string, cols map[string]any
 	return viewOfMember(m), err
 }
 
-// ParseProfilePatch reads a member's PATCH to themselves: only their title, since their name comes from
-// sign-in and their role is an admin's to give.
+// ParseProfilePatch reads a member's PATCH to themselves: their title, and which emails they get
+// (docs/adr/0020). Their name comes from sign-in, and their role is an admin's to give.
 func ParseProfilePatch(body []byte) (map[string]any, error) {
-	cols, err := textPatch(body, map[string]string{"title": "title"})
-	if err != nil {
-		return nil, err
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(body, &raw); err != nil {
+		return nil, invalid("body must be a JSON object")
 	}
-	if err := checkTitle(cols["title"].(string)); err != nil {
-		return nil, err
+	if len(raw) == 0 {
+		return nil, invalid("nothing to update")
+	}
+	cols := map[string]any{}
+	for field, value := range raw {
+		column, isChoice := map[string]string{"growthEmails": "growth_emails", "businessDigest": "business_digest"}[field]
+		switch {
+		case field == "title":
+			title, err := text(field, value)
+			if err != nil {
+				return nil, err
+			}
+			if err := checkTitle(title); err != nil {
+				return nil, err
+			}
+			cols["title"] = title
+		case isChoice:
+			var on bool
+			if json.Unmarshal(value, &on) != nil || string(value) == "null" {
+				return nil, invalid("%s must be true or false", field)
+			}
+			cols[column] = on
+		default:
+			return nil, invalid("%s can't be changed", field)
+		}
 	}
 	return cols, nil
 }
@@ -205,7 +229,7 @@ func (s *Store) UpdateProfile(ctx context.Context, u auth.User, cols map[string]
 		}
 		return tx.Where("id = ?", m.ID).Take(&m).Error
 	})
-	return viewOfMember(m), err
+	return viewOfMe(m), err
 }
 
 // RemoveMember takes someone off the team. Someone who owns or supports deals stays until those deals

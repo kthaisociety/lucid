@@ -46,6 +46,24 @@ func TestMeSaysWhoIAmOnTheTeam(t *testing.T) {
 	assert.Len(t, decode[[]deals.MemberView](t, get(r, "/api/members")), 1)
 }
 
+func TestMembersChooseTheirEmails(t *testing.T) {
+	r := newTeamRouter(t)
+	me := decode[map[string]any](t, get(r, "/api/me"))
+	assert.Equal(t, false, me["growthEmails"], "the other team's: off until chosen")
+	assert.Equal(t, true, me["businessDigest"], "their own team's: on")
+
+	w := send(r, http.MethodPatch, "/api/me", `{"growthEmails":true,"businessDigest":false}`)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	me = decode[map[string]any](t, get(r, "/api/me"))
+	assert.Equal(t, true, me["growthEmails"])
+	assert.Equal(t, false, me["businessDigest"])
+	for _, body := range []string{`{"growthEmails":null}`, `{"businessDigest":"no"}`, `{"emails":true}`} {
+		assert.Equal(t, http.StatusBadRequest, send(r, http.MethodPatch, "/api/me", body).Code, body)
+	}
+	members := decode[[]map[string]any](t, get(r, "/api/members"))
+	assert.NotContains(t, members[0], "growthEmails", "a member's choices are their own")
+}
+
 func TestOnlyAdminsChangeTheTeam(t *testing.T) {
 	r := newTeamRouter(t) // the dev user is a plain member
 

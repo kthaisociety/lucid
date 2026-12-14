@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/kthaisociety/lucid/internal/auth"
 	"github.com/kthaisociety/lucid/internal/database/databasetest"
 	"github.com/kthaisociety/lucid/internal/deals"
 	"github.com/kthaisociety/lucid/internal/growth"
@@ -134,4 +135,40 @@ func TestTheSummaryGoesOnFridayWithTheWeeksChanges(t *testing.T) {
 	assert.Contains(t, body, "New cards (1)\n- Job post for Granit: Backlog\n")
 	assert.Contains(t, body, "- Old idea: Draft, Kim Ek, no movement for 14 days\n")
 	assert.NotContains(t, body, "Teaser", "moved and back again")
+}
+
+func TestGrowthEmailsGoToWhoeverChoseThem(t *testing.T) {
+	db := databasetest.Open(t)
+	s := deals.NewStore(db)
+	ctx := context.Background()
+	for _, m := range []deals.MemberInput{
+		{Email: "kim@example.com", Name: "Kim Ek", Team: "growth"},
+		{Email: "noa@example.com", Name: "Noa", Team: "growth"},
+		{Email: "alva@example.com", Name: "Alva"},
+		{Email: "iris@example.com", Name: "Iris"},
+	} {
+		_, err := s.AddMember(ctx, m)
+		require.NoError(t, err)
+	}
+	// Noa turned them off; Alva, on the business team, turned them on (docs/adr/0020).
+	for email, body := range map[string]string{"noa@example.com": `{"growthEmails":false}`, "alva@example.com": `{"growthEmails":true}`} {
+		cols, err := deals.ParseProfilePatch([]byte(body))
+		require.NoError(t, err)
+		_, err = s.UpdateProfile(ctx, auth.User{Email: email}, cols)
+		require.NoError(t, err)
+	}
+
+	var to []string
+	r := growth.NewReminders(db, func(addr *mail.Address, subject, body string) error {
+		to = append(to, addr.Address+": "+subject)
+		return nil
+	}, "https://lucid.example.com")
+	stockholm, _ := time.LoadLocation("Europe/Stockholm")
+	require.NoError(t, r.SendDue(ctx, time.Date(2026, 12, 4, 16, 0, 0, 0, stockholm))) // a Friday, after both
+	assert.Equal(t, []string{
+		"alva@example.com: Lucid: your Growth cards this week",
+		"kim@example.com: Lucid: your Growth cards this week",
+		"alva@example.com: Lucid: the Growth board this week",
+		"kim@example.com: Lucid: the Growth board this week",
+	}, to)
 }
