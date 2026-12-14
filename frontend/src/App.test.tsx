@@ -209,6 +209,25 @@ test('moving the due date clears the overdue nudge', async () => {
   await waitFor(() => expect(patches()[0]?.body).toEqual({ nextStepDue: '2099-01-01' }))
 })
 
+test('a deal’s dates are taken off with their Clear buttons', async () => {
+  await renderApp()
+  const drawer = open('Kvarnholmen AI') // its next step is overdue, and its event has a start date
+
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Clear next step due date' }))
+  expect(within(drawer).getByLabelText('Due')).toHaveValue('')
+  expect(within(drawer).queryByRole('button', { name: 'Clear next step due date' })).not.toBeInTheDocument()
+  expect(card('Kvarnholmen AI')).not.toHaveTextContent('overdue')
+
+  fireEvent.change(within(drawer).getByLabelText('End date'), { target: { value: '2026-11-06' } })
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Clear end date' }))
+  expect(within(drawer).getByLabelText('End date')).toHaveValue('')
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Clear dates' })) // an end needs a start: both go
+  expect(within(drawer).getByLabelText('Start date')).toHaveValue('')
+  await waitFor(() =>
+    expect(patches().map((p) => p.body)).toEqual([{ nextStepDue: null }, { endDate: '2026-11-06' }, { endDate: null }, { startDate: null }]),
+  )
+})
+
 test('the next step saves when you leave the field, not on every keystroke', async () => {
   await renderApp()
   const drawer = open('Lumen Health')

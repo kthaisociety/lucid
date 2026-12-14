@@ -61,6 +61,22 @@ function gmailOwner(url: string): string | null {
   }
 }
 
+// Browsers' date fields have no clear button of their own, so a date set by mistake or no longer known
+// couldn't be taken off a deal. Shown while the date is set.
+function ClearDate({ what, onClear }: { what: string; onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Clear ${what}`}
+      title={`Clear ${what}`}
+      onClick={onClear}
+      className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+    >
+      <X size={13} aria-hidden />
+    </button>
+  )
+}
+
 const field =
   'w-full rounded-md border border-gray-200 bg-surface px-2 py-1 text-xs text-gray-800 focus:border-indigo-300 focus:outline-none'
 
@@ -242,15 +258,18 @@ export default function DealDetailDrawer({
               className={`${field} mt-2`}
             />
             <div className="mt-2 flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs text-gray-500">
-                Due
-                <input
-                  type="date"
-                  value={deal.nextStepDue ?? ''}
-                  onChange={(e) => onChange({ nextStepDue: e.target.value || null })}
-                  className={`${field} w-auto`}
-                />
-              </label>
+              <span className="flex items-center gap-1">
+                <label className="flex items-center gap-2 text-xs text-gray-500">
+                  Due
+                  <input
+                    type="date"
+                    value={deal.nextStepDue ?? ''}
+                    onChange={(e) => onChange({ nextStepDue: e.target.value || null })}
+                    className={`${field} w-auto`}
+                  />
+                </label>
+                {deal.nextStepDue && <ClearDate what="next step due date" onClear={() => onChange({ nextStepDue: null })} />}
+              </span>
               {(nextStep.trim() || deal.nextStepDue) && (
                 <button
                   type="button"
@@ -438,6 +457,7 @@ export default function DealDetailDrawer({
                   onChange={(e) => saveStart(e.target.value || null)}
                   className={`${field} w-auto`}
                 />
+                {deal.startDate && <ClearDate what="dates" onClear={() => saveStart(null)} />}
                 <span className="text-gray-400">to</span>
                 <input
                   type="date"
@@ -449,6 +469,7 @@ export default function DealDetailDrawer({
                   onChange={(e) => onChange({ endDate: e.target.value || null })}
                   className={`${field} w-auto disabled:opacity-50`}
                 />
+                {deal.endDate && <ClearDate what="end date" onClear={() => onChange({ endDate: null })} />}
               </span>
             </Row>
             <Row label="Location">
@@ -503,6 +524,7 @@ export default function DealDetailDrawer({
                     onChange={(e) => onChange({ invoiceDue: e.target.value || null })}
                     className={`${field} w-auto`}
                   />
+                  {deal.invoiceDue && <ClearDate what="invoice due date" onClear={() => onChange({ invoiceDue: null })} />}
                 </span>
               </Row>
             )}
