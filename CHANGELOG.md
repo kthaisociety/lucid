@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.0](https://github.com/kthaisociety/lucid/compare/v1.3.0...v1.4.0) (2026-12-14)
+
+
+### Features
+
+* a Contracts page, listing signed deals and MoUs by when they end ([#48](https://github.com/kthaisociety/lucid/issues/48)) ([8d90239](https://github.com/kthaisociety/lucid/commit/8d902397f6a972ede8c85ecdfd247f2fc19d7eb0))
+* recurring growth tasks, LinkedIn spacing and moving posts on the calendar ([#49](https://github.com/kthaisociety/lucid/issues/49)) ([311f6b3](https://github.com/kthaisociety/lucid/commit/311f6b34d00f23dc2884788ef379a7963b0f15d4))
+* the business team's morning digest, and members choose their emails ([#52](https://github.com/kthaisociety/lucid/issues/52)) ([c5198a4](https://github.com/kthaisociety/lucid/commit/c5198a46331a2dbd3bcaca4432fbc470fd543dab))
+
+
+### Bug Fixes
+
+* a deal's dates can be cleared ([#53](https://github.com/kthaisociety/lucid/issues/53)) ([f1c2a7a](https://github.com/kthaisociety/lucid/commit/f1c2a7aacd878490dcbe43d5579aedf0a8671ced))
+* a growth task's post date can be cleared ([#51](https://github.com/kthaisociety/lucid/issues/51)) ([7051b3f](https://github.com/kthaisociety/lucid/commit/7051b3f44c066b3499faf6727e9949e5be78ade5))
+
 ## [1.3.0](https://github.com/kthaisociety/lucid/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
