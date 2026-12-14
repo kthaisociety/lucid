@@ -1525,6 +1525,17 @@ test('My page offers to connect or reconnect Gmail', async () => {
   expect(within(profile).queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument() // the dev user
 })
 
+test('you choose your emails on My page: your team’s are on, the other team’s off until you turn them on', async () => {
+  renderAt('/me')
+  const growth = await screen.findByRole('checkbox', { name: /Growth emails/ })
+  expect(growth).not.toBeChecked()
+  expect(screen.getByRole('checkbox', { name: /Business digest/ })).toBeChecked()
+
+  fireEvent.click(growth)
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: /Growth emails/ })).toBeChecked())
+  expect(api.requests.filter((r) => r.path === '/api/me' && r.method === 'PATCH').map((r) => r.body)).toEqual([{ growthEmails: true }])
+})
+
 test('you set your own title on My page, and the team sees it', async () => {
   renderAt('/me')
   const title = await screen.findByLabelText('Your title')

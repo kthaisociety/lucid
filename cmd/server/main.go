@@ -20,6 +20,7 @@ import (
 	"github.com/kthaisociety/lucid/internal/config"
 	"github.com/kthaisociety/lucid/internal/database"
 	"github.com/kthaisociety/lucid/internal/deals"
+	"github.com/kthaisociety/lucid/internal/digest"
 	"github.com/kthaisociety/lucid/internal/fathom"
 	"github.com/kthaisociety/lucid/internal/gmail"
 	"github.com/kthaisociety/lucid/internal/growth"
@@ -100,8 +101,10 @@ func main() {
 		log.Printf("Connect Gmail is on, syncing every %s; callback %s (docs/adr/0006)", gmailSyncEvery, g.RedirectURL)
 	}
 	if m := cfg.Mail(); m != nil {
-		go growth.NewReminders(db, growth.SMTP(*m), cfg.PublicURL).Run(ctx, remindersEvery)
-		log.Printf("email is on through %s as %s: growth reminders on Mondays from 10:00 and summaries on Fridays from 15:00 (docs/adr/0012, 0015)", m.Host, m.From)
+		send := growth.SMTP(*m)
+		go growth.NewReminders(db, send, cfg.PublicURL).Run(ctx, remindersEvery)
+		go digest.New(db, send, cfg.PublicURL).Run(ctx, remindersEvery)
+		log.Printf("email is on through %s as %s: growth reminders on Mondays from 10:00 and summaries on Fridays from 15:00, business digests on weekdays from 9:00 (docs/adr/0009, 0012, 0015)", m.Host, m.From)
 	}
 	if oidc != nil {
 		deps.OIDC, deps.Sessions = oidc, auth.NewSessions(db, cfg.PublicURL)

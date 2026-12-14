@@ -659,6 +659,10 @@ export default function App() {
                         // The team list and deals show the title too.
                         await reload()
                       }}
+                      onSaveEmails={async (choice) => {
+                        await updateMe(choice)
+                        setUser(await fetchMe())
+                      }}
                       onSignOut={() => void leave()}
                       onDisconnectGmail={() => void disconnect()}
                       fathomOutcome={fathomOutcome}

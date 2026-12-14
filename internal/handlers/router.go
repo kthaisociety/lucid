@@ -128,11 +128,12 @@ func me(store *deals.Store, canSignOut bool, conns *gmail.Connections, meetings 
 			}
 			recorder = map[bool]string{true: "connected", false: "not-connected"}[connected]
 		}
-		c.JSON(http.StatusOK, gin.H{"sub": user.Subject, "email": user.Email, "name": user.Name, "memberId": member.ID, "role": member.Role, "title": member.Title, "team": member.Team, "canSignOut": canSignOut, "gmail": mailbox, "fathom": recorder})
+		c.JSON(http.StatusOK, gin.H{"sub": user.Subject, "email": user.Email, "name": user.Name, "memberId": member.ID, "role": member.Role, "title": member.Title, "team": member.Team, "growthEmails": member.GrowthEmails, "businessDigest": member.BusinessDigest, "canSignOut": canSignOut, "gmail": mailbox, "fathom": recorder})
 	}
 }
 
-// updateMe changes the signed-in member's own profile: their title. It answers with them as a member.
+// updateMe changes the signed-in member's own profile: their title, and which emails they get. It answers
+// with them as a member.
 func updateMe(store *deals.Store) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		body, ok := readBody(c)

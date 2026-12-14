@@ -28,6 +28,8 @@ the API under `/api` and an embedded Vite + React frontend everywhere else.
 - `internal/growth`: the growth team's weekly emails, the Monday reminder and Friday summary, through SES
   (ADR 0012, 0015); its tasks live in
   `internal/deals`
+- `internal/digest`: the business team's morning digest, through `internal/growth`'s SES (ADR 0009); who
+  gets which emails is each member's choice (ADR 0020)
 - `internal/gmail`: members' connected Gmail mailboxes (ADR 0006); `internal/secretbox` seals their tokens
 - `internal/handlers`: `/api` routes, and the frontend for every other path
 - `internal/database`: Postgres connection and migrations (`migrations/*.sql`, applied at startup)

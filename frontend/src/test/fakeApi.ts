@@ -99,6 +99,7 @@ export function stubApi(
   let signedOut = false
   let gmail = options.gmail ?? 'off'
   let fathom = options.fathom ?? 'off'
+  const emails: { growthEmails?: boolean; businessDigest?: boolean } = {} // as chosen; unset: the team's
   // Where Connect Gmail is on, the team list says who has connected.
   const withGmail = (members: Person[]) =>
     members.map((m) => ({
@@ -121,13 +122,15 @@ export function stubApi(
       const me = api.members.find((m) => m.id === devMember.id)!
       return options.me
         ? options.me()
-        : json({ ...devUser, memberId: me.id, role: me.role, team: me.team ?? 'business', title: me.title ?? '', canSignOut: !!options.signedIn, gmail, fathom })
+        : json({ ...devUser, memberId: me.id, role: me.role, team: me.team ?? 'business', title: me.title ?? '', growthEmails: emails.growthEmails ?? me.team === 'growth', businessDigest: emails.businessDigest ?? me.team !== 'growth', canSignOut: !!options.signedIn, gmail, fathom })
     }
     if (method === 'PATCH' && path === '/api/me') {
-      // Only the title: a role is an admin's to give, and the name comes from sign-in.
-      if (Object.keys(body).some((k) => k !== 'title')) return error(400, `${Object.keys(body).find((k) => k !== 'title')} can't be changed`)
+      // The title and the emails: a role is an admin's to give, and the name comes from sign-in.
+      const other = Object.keys(body).find((k) => !['title', 'growthEmails', 'businessDigest'].includes(k))
+      if (other) return error(400, `${other} can't be changed`)
       const me = api.members.find((m) => m.id === devMember.id)!
-      me.title = (body.title as string).trim()
+      if ('title' in body) me.title = (body.title as string).trim()
+      Object.assign(emails, Object.fromEntries(Object.entries(body).filter(([k]) => k !== 'title')))
       return json(me)
     }
     if (method === 'GET' && path === '/api/members') return json(withGmail(api.members))
