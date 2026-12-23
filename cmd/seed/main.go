@@ -89,7 +89,28 @@ func seed(tx *gorm.DB) error {
 		{Title: "Lunch lecture recap", Semester: "HT 2026", TaskType: "content", PostDate: day(-9), Channels: []string{"LinkedIn"}, Status: "posted"},
 		{Title: "Automate the weekly post report", Semester: "HT 2026", TaskType: "other_project", Channels: []string{}, Status: "backlog"},
 	} {
+		t.SkippedDates = []deals.Date{} // nil would be stored as JSON null, which the column refuses
 		if err := tx.Create(&t).Error; err != nil {
+			return err
+		}
+	}
+
+	// Growth's outreach (docs/adr/0021): made up, like everything here.
+	followers := func(n int) *int { return &n }
+	for _, o := range []deals.GrowthOrganisation{
+		{Name: "Campusbladet", Kind: "media", About: "Student life and research at the university", Audience: "Students", InstagramFollowers: followers(4200), Status: "contacted",
+			Contacts: []deals.GrowthContact{{Name: "Hanna Ström", Role: "Editor", Email: "hanna.strom@example.com"}, {Email: "tips@example.com", Position: 1}}},
+		{Name: "Tech i Norden", Kind: "media", About: "Nordic startups and AI", Audience: "Founders and engineers", LinkedinFollowers: followers(18000), Status: "not_contacted",
+			Contacts: []deals.GrowthContact{{Name: "Erik Dahl", Role: "Reporter, AI", Email: "erik.dahl@example.com", Phone: "070-000 00 01"}}},
+		{Name: "NLG", Kind: "student_association", PartOf: "Datateknologsektionen", About: "The sektion's industry group", Audience: "Computer science students", InstagramFollowers: followers(900), Status: "replied",
+			Why: "Joint lunch lectures", Contacts: []deals.GrowthContact{{Name: "Ida Ek", Role: "Head of NLG", Email: "ida.ek@example.com"}}},
+		{Name: "NLG", Kind: "student_association", PartOf: "Elektrosektionen", Status: "not_relevant", Why: "Overlaps with our own events"},
+		{Name: "Gymnasiet Norra", Kind: "high_school", Audience: "Students in year 2 and 3", Status: "yes",
+			Contacts: []deals.GrowthContact{{Name: "Pia Lund", Role: "Teacher, programming", Email: "pia.lund@example.com"}}},
+		{Name: "Prof. Anders Holm", Kind: "professor", PartOf: "School of Computer Science", About: "Machine learning", Status: "no",
+			Contacts: []deals.GrowthContact{{Name: "Anders Holm", Email: "anders.holm@example.com"}}},
+	} {
+		if err := tx.Create(&o).Error; err != nil {
 			return err
 		}
 	}

@@ -6,7 +6,7 @@ Words as this project uses them.
 - **Business team**: the KTHAIS team that runs company relations and partnerships.
 - **Growth team**: the KTHAIS team that posts about events, partnerships and job posts, and makes other
   content. A member's **team** (business or growth) decides who gets growth reminders and which
-  **workspace** they start in: Business (pipeline, companies, contacts) or Growth (the growth board),
+  **workspace** they start in: Business (pipeline, companies, contacts) or Growth (the growth board, outreach),
   switched in the header. Everyone can see both ([ADR 0012](docs/adr/0012-growth-board-and-email-reminders.md)).
 - **Calendar feed**: a member's private iCal link (`/api/calendar/<token>.ics`) that their phone's calendar
   subscribes to, showing their team's calendar ([ADR 0017](docs/adr/0017-calendar-feeds.md)).
@@ -20,6 +20,12 @@ Words as this project uses them.
   month (the first Friday), less its **skipped dates**. It stays put on the board and shows on the calendar on
   each date. It is never overdue or without movement
   ([ADR 0019](docs/adr/0019-recurring-growth-tasks-and-moving-posts-on-the-calendar.md)).
+- **Outreach** and **organisation**: the growth team's contact book, and an entry in it: a media outlet,
+  student association, high school or professor, with its contacts and an outreach status (Not contacted →
+  Contacted → Replied → Said yes or Said no, or Not relevant). Nobody owns one; its **last touch** is the
+  latest email or meeting with one of its contacts that Gmail sync or Fathom found, and our email or their
+  reply moves Not contacted on by itself. Not the business team's companies and contacts
+  ([ADR 0021](docs/adr/0021-growth-outreach.md)).
 - **Involves Growth**: a deal the growth team posts about. When it reaches Agreement it makes a card in the
   growth board's Backlog, linked to the deal; events and job posts involve growth unless unticked, MoUs
   never ([ADR 0013](docs/adr/0013-deals-make-growth-cards.md)).

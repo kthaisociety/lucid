@@ -1312,6 +1312,9 @@ test('growth members start in the growth workspace: its board, report and team',
   expect((await screen.findAllByRole('row')).length - 1).toBe(2)
   fireEvent.click(screen.getByRole('button', { name: /^Everyone/ }))
   expect((await screen.findAllByRole('row')).length - 1).toBe(api.members.length)
+
+  fireEvent.click(nav.getByRole('link', { name: 'Outreach' }))
+  expect(await screen.findByText('No organisations yet')).toBeInTheDocument()
 })
 
 test('switching workspace shows the other team’s pages, and is remembered', async () => {

@@ -45,3 +45,21 @@ func TestAdminsPutMembersOnTheGrowthTeam(t *testing.T) {
 	assert.Equal(t, "business", decode[deals.MemberView](t, w).Team)
 	assert.Equal(t, http.StatusBadRequest, send(r, http.MethodPatch, "/api/members/"+kim.ID, `{"team":"marketing"}`).Code)
 }
+
+func TestOutreachAPI(t *testing.T) {
+	r := newDealsRouter(t)
+
+	w := send(r, http.MethodPost, "/api/growth/organisations", `{"name":"Studentradion","kind":"media","contacts":[{"name":"Sara","email":"sara@example.com"}]}`)
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	org := decode[deals.OrganisationView](t, w)
+	assert.Equal(t, "not_contacted", org.Status)
+
+	w = send(r, http.MethodPatch, "/api/growth/organisations/"+org.ID, `{"status":"yes"}`)
+	require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+	assert.Equal(t, "yes", decode[deals.OrganisationView](t, w).Status)
+	assert.Len(t, decode[[]deals.OrganisationView](t, get(r, "/api/growth/organisations")), 1)
+
+	assert.Equal(t, http.StatusBadRequest, send(r, http.MethodPost, "/api/growth/organisations", `{"name":"DN"}`).Code)
+	assert.Equal(t, http.StatusNotFound, send(r, http.MethodPatch, "/api/growth/organisations/00000000-0000-0000-0000-000000000000", `{"notes":""}`).Code)
+	assert.Equal(t, http.StatusNoContent, send(r, http.MethodDelete, "/api/growth/organisations/"+org.ID, ``).Code)
+}
