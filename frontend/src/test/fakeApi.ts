@@ -5,6 +5,7 @@
 import { vi } from 'vitest'
 import type { Activity, Company, Contact, Deal, Person, Role, Team } from '../data/deals'
 import type { GrowthTask } from '../data/growth'
+import type { Organisation } from '../data/outreach'
 import { devMember, fixtureCompanies, fixtureContacts, fixtureDeals, fixtureMembers } from './fixtures'
 
 export const devUser = { sub: 'dev', email: 'dev@kthais.com', name: 'Dev User' }
@@ -17,6 +18,7 @@ export type FakeApi = {
   companies: Company[]
   contacts: Contact[]
   growthTasks: GrowthTask[]
+  organisations: Organisation[]
   requests: { method: string; path: string; body: unknown }[]
   // Make matching requests fail until cleared with `failures.length = 0`, or only the next one.
   failures: Failure[]
@@ -63,6 +65,7 @@ export function stubApi(
     companies: structuredClone(fixtureCompanies),
     contacts: structuredClone(fixtureContacts),
     growthTasks: [],
+    organisations: [],
     requests: [],
     failures: [],
     fail(method, path, status = 500, message = 'something went wrong') {
@@ -135,6 +138,7 @@ export function stubApi(
     }
     if (method === 'GET' && path === '/api/members') return json(withGmail(api.members))
     if (method === 'GET' && path === '/api/growth/tasks') return json(api.growthTasks)
+    if (method === 'GET' && path === '/api/growth/organisations') return json(api.organisations)
     const growthTask = path.match(/^\/api\/growth\/tasks\/([^/]+)$/)
     const task = growthTask && api.growthTasks.find((t) => t.id === growthTask[1])
     if (method === 'PATCH' && task) return json(Object.assign(task, body))

@@ -44,6 +44,7 @@ import ViceMoments from './components/ViceMoments'
 import CompaniesPage, { type CompanyActions } from './components/pages/CompaniesPage'
 import ContactsPage, { type ContactActions } from './components/pages/ContactsPage'
 import ContractsPage from './components/pages/ContractsPage'
+import OutreachPage from './components/pages/OutreachPage'
 import MyPage from './components/pages/MyPage'
 import CalendarPage from './components/pages/CalendarPage'
 import GrowthPage from './components/pages/GrowthPage'
@@ -159,7 +160,7 @@ export default function App() {
   // workspace has (a link to the growth board in a reminder, say) switches to it.
   const [chosenWorkspace, setChosenWorkspace] = useState<Team | null>(storedWorkspace)
   const pageWorkspace: Team | null =
-    pathname === '/growth' ? 'growth' : pathname === '/companies' || pathname === '/contacts' ? 'business' : null
+    pathname === '/growth' || pathname === '/outreach' ? 'growth' : pathname === '/companies' || pathname === '/contacts' ? 'business' : null
   const workspace: Team = pageWorkspace ?? chosenWorkspace ?? user?.team ?? 'business'
   const switchWorkspace = (team: Team) => {
     storeWorkspace(team)
@@ -622,6 +623,7 @@ export default function App() {
               <Route path="companies" element={<CompaniesPage companies={companies} contacts={contacts} deals={all} query={query} onSelect={openDeal} actions={companyActions} contactActions={contactActions} />} />
               <Route path="contacts" element={<ContactsPage companies={companies} contacts={contacts} deals={all} query={query} onSelect={openDeal} actions={contactActions} />} />
               <Route path="contracts" element={<ContractsPage deals={all} query={query} onSelect={openDeal} />} />
+              <Route path="outreach" element={<OutreachPage query={query} />} />
               <Route
                 path="reports"
                 element={

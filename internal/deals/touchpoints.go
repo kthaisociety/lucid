@@ -34,7 +34,8 @@ type Touchpoint struct {
 }
 
 // Record puts a touchpoint on the deals of every company with a contact on it: the company's open deals,
-// or its latest deal when none is open. A team member's address never counts as a contact, even if
+// or its latest deal when none is open; and the last touch of every growth organisation with a contact on
+// it, if newer than theirs (docs/adr/0021). A team member's address never counts as a contact, even if
 // someone added it as one: they're on every email in their own mailbox. It returns how many deals it was added to or updated on: 0 with
 // no contact on it, when nothing is stored. The same touchpoint recorded again updates it in place, so a
 // Fathom summary written again replaces the old one, and it's never there twice.
@@ -70,7 +71,13 @@ func (s *Store) Record(ctx context.Context, t Touchpoint) (int, error) {
 			WHERE NOT EXISTS (
 				SELECT 1 FROM deals WHERE company_id = m.company_id AND status NOT IN ('finished', 'canceled')
 			)`, emails).Scan(&dealIDs).Error
-		if err != nil || len(dealIDs) == 0 {
+		if err != nil {
+			return err
+		}
+		var orgIDs []string
+		err = tx.Raw(`SELECT DISTINCT organisation_id FROM growth_contacts
+			WHERE lower(email) IN ? AND lower(email) NOT IN (SELECT email FROM members)`, emails).Scan(&orgIDs).Error
+		if err != nil || len(dealIDs) == 0 && len(orgIDs) == 0 {
 			return err
 		}
 		var author *string
@@ -110,7 +117,7 @@ func (s *Store) Record(ctx context.Context, t Touchpoint) (int, error) {
 			}
 			recorded += int(res.RowsAffected)
 		}
-		return nil
+		return touchOrganisations(tx, orgIDs, t, direction, author)
 	})
 	return recorded, err
 }

@@ -3,6 +3,7 @@
 
 import type { Activity, Company, Contact, Deal, DealType, Person, Role, Team } from './data/deals'
 import type { GrowthTask, GrowthTaskInput } from './data/growth'
+import type { Organisation, OrganisationInput } from './data/outreach'
 
 export type User = {
   sub: string
@@ -174,6 +175,13 @@ export const createGrowthTask = (task: GrowthTaskInput) => call<GrowthTask>('POS
 export const updateGrowthTask = (id: string, patch: GrowthTaskInput) =>
   call<GrowthTask>('PATCH', `/api/growth/tasks/${encodeURIComponent(id)}`, patch)
 export const deleteGrowthTask = (id: string) => call<void>('DELETE', `/api/growth/tasks/${encodeURIComponent(id)}`)
+
+// Growth's outreach (docs/adr/0021). Contacts, when sent, replace the organisation's contacts.
+export const fetchOrganisations = (signal?: AbortSignal) => call<Organisation[]>('GET', '/api/growth/organisations', undefined, signal)
+export const createOrganisation = (org: OrganisationInput) => call<Organisation>('POST', '/api/growth/organisations', org)
+export const updateOrganisation = (id: string, patch: OrganisationInput) =>
+  call<Organisation>('PATCH', `/api/growth/organisations/${encodeURIComponent(id)}`, patch)
+export const deleteOrganisation = (id: string) => call<void>('DELETE', `/api/growth/organisations/${encodeURIComponent(id)}`)
 
 // Your calendar feed's secret token, which calendar apps subscribe to (docs/adr/0017); null until you make one.
 export const fetchCalendarToken = () => call<{ token: string | null }>('GET', '/api/me/calendar')

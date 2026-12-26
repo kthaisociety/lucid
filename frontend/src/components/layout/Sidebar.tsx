@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CalendarDays, FileSignature, KanbanSquare, LogOut, Mail, Megaphone, UserCog, UserRound, Users } from 'lucide-react'
+import { BarChart3, BookUser, Building2, CalendarDays, FileSignature, KanbanSquare, LogOut, Mail, Megaphone, UserCog, UserRound, Users } from 'lucide-react'
 import { NavLink } from 'react-router'
 import type { User } from '../../api'
 import { canSeeReports, type Team } from '../../data/deals'
@@ -20,6 +20,7 @@ type Props = {
 const pages: { label: string; icon: typeof KanbanSquare; path: string; boardOnly?: boolean; team?: Team }[] = [
   { label: 'Pipeline', icon: KanbanSquare, path: '/', team: 'business' },
   { label: 'Growth board', icon: Megaphone, path: '/growth', team: 'growth' },
+  { label: 'Outreach', icon: BookUser, path: '/outreach', team: 'growth' },
   { label: 'My page', icon: UserRound, path: '/me' },
   { label: 'Calendar', icon: CalendarDays, path: '/calendar' },
   { label: 'Companies', icon: Building2, path: '/companies', team: 'business' },

@@ -402,14 +402,19 @@ func parseLinks(value json.RawMessage, cols map[string]any) error {
 		if err != nil {
 			return err
 		}
-		if s != "" {
-			if u, err := url.Parse(s); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-				return invalid("links.%s must be a web address (https://…)", key)
-			}
+		if s != "" && !isWebAddress(s) {
+			return invalid("links.%s must be a web address (https://…)", key)
 		}
 		cols[column] = s
 	}
 	return nil
+}
+
+// isWebAddress reports whether s is an http or https address: one the app can show as a link, where a
+// javascript: address would run.
+func isWebAddress(s string) bool {
+	u, err := url.Parse(s)
+	return err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != ""
 }
 
 // ParseNote reads the body of a quick note.
