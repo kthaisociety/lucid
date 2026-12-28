@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/kthaisociety/lucid/compare/v1.4.0...v1.5.0) (2026-12-26)
+
+
+### Features
+
+* growth's outreach, the organisations it reaches out to, with each one's last touch ([#55](https://github.com/kthaisociety/lucid/issues/55)) ([f043da5](https://github.com/kthaisociety/lucid/commit/f043da563e1416695c94ddd6380645078f3e38c0))
+
 ## [1.4.0](https://github.com/kthaisociety/lucid/compare/v1.3.0...v1.4.0) (2026-12-14)
 
 
